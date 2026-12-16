@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Copy, Sparkles, Users, X, Check } from 'lucide-react';
+import { ArrowLeft, Sparkles, Users, X } from 'lucide-react';
 import { invitedRoomCode, isValidRoomCode, normalizeRoomCode } from '../../utils/roomCode.js';
 
 /**
@@ -61,6 +61,7 @@ function StudioEntryComponent({ isOpen, onClose, onCreateRoom, onJoinRoom }) {
         <div className="studio-overlay-backdrop" onClick={handleClose} role="presentation" />
         <motion.div
           className="studio-modal"
+          style={{ maxHeight: '100%', overflowY: 'auto' }}
           initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 40, scale: 0.96 }}
@@ -88,7 +89,7 @@ function StudioEntryComponent({ isOpen, onClose, onCreateRoom, onJoinRoom }) {
                 transition={{ duration: 0.2 }}
               >
                 <h2 className="studio-editorial-title">The photo studio</h2>
-                <p className="studio-tagline">Share a set, strike a pose, and take home a strip together.</p>
+                <p className="studio-tagline">Everyone in the room can see your full camera view and save group photos. Audio stays off.</p>
 
                 <div className="studio-name-field">
                   <label htmlFor="studio-display-name">Your Name</label>
@@ -145,7 +146,7 @@ function StudioEntryComponent({ isOpen, onClose, onCreateRoom, onJoinRoom }) {
                 <button type="button" className="studio-back-btn" onClick={handleBack}>
                   <ArrowLeft size={16} /> Back
                 </button>
-                <p className="studio-tagline">Enter the studio code shared by your friend.</p>
+                <p className="studio-tagline">Join only people you trust. Everyone can see your full camera view and save group photos.</p>
 
                 <div className="studio-name-field">
                   <label htmlFor="studio-join-name">Your Name</label>
@@ -177,7 +178,7 @@ function StudioEntryComponent({ isOpen, onClose, onCreateRoom, onJoinRoom }) {
                     autoComplete="off"
                     autoFocus
                   />
-                  {joinError && <span className="studio-input-error">{joinError}</span>}
+                  {joinError && <span className="studio-input-error" role="alert">{joinError}</span>}
                 </div>
 
                 <motion.button

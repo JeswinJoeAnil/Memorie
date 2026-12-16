@@ -3,6 +3,7 @@
  * Typed messaging constants, payload schemas, and centralized message validation
  * for WebRTC data connections.
  */
+import { MAX_STUDIO_PARTICIPANTS } from './roomState.js';
 
 export const PROTOCOL_TYPES = {
   ROOM_STATE_SYNC: 'ROOM_STATE_SYNC',
@@ -14,6 +15,11 @@ export const PROTOCOL_TYPES = {
   SHUTTER: 'SHUTTER',
   FLASH_FIRE: 'FLASH_FIRE',
   LEAVE: 'LEAVE',
+  REFUSED: 'REFUSED',
+  CLOCK_REQUEST: 'CLOCK_REQUEST',
+  CLOCK_REPLY: 'CLOCK_REPLY',
+  CAPTURE_DONE: 'CAPTURE_DONE',
+  CAPTURE_RELEASE: 'CAPTURE_RELEASE',
 };
 
 const VALID_TYPES = new Set(Object.values(PROTOCOL_TYPES));
@@ -27,6 +33,9 @@ const HOST_ONLY_TYPES = new Set([
   PROTOCOL_TYPES.FLASH_FIRE,
   PROTOCOL_TYPES.PRINT_PART,
   PROTOCOL_TYPES.PEER_LIST,
+  PROTOCOL_TYPES.REFUSED,
+  PROTOCOL_TYPES.CLOCK_REPLY,
+  PROTOCOL_TYPES.CAPTURE_RELEASE,
 ]);
 
 /**
@@ -34,6 +43,41 @@ const HOST_ONLY_TYPES = new Set([
  * (e.g., multi-MB custom background data URLs sent as room state).
  */
 const MAX_MESSAGE_SIZE = 300 * 1024; // 300 KB
+
+const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 128;
+const inRange = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
+const booleanFields = new Set(['mirror', 'flash', 'ready', 'paused']);
+function validTransform(t) {
+  return t && inRange(t.x, 0, 1) && inRange(t.baselineY, 0.5, 1.08) &&
+    inRange(t.scale, 0.7, 1.4) && t.rotation === 0 && typeof t.isManual === 'boolean' &&
+    Number.isInteger(t.zIndex) && inRange(t.zIndex, 1, MAX_STUDIO_PARTICIPANTS);
+}
+
+// Participants can change their own framing and controls only. Identity,
+// membership, order and transport status remain owned by the host.
+function validPatch(patch) {
+  return patch && typeof patch === 'object' && !Array.isArray(patch) &&
+    Object.entries(patch).every(([key, value]) => key === 'transform'
+      ? validTransform(value)
+      : booleanFields.has(key) && typeof value === 'boolean');
+}
+
+function validRoom(state, host) {
+  if (!state || state.hostPeerId !== host || !Number.isSafeInteger(state.version) ||
+      state.version < 1 || !Array.isArray(state.members) ||
+      !Number.isInteger(state.shots) || !inRange(state.shots, 1, 10) ||
+      !Number.isInteger(state.timer) || !inRange(state.timer, 0, 30)) return false;
+  if (state.customBgUrl != null && (typeof state.customBgUrl !== 'string' ||
+      !state.customBgUrl.startsWith('data:image/jpeg;base64,'))) return false;
+  const active = state.members.filter(m => m?.connectionState !== 'left');
+  if (!active.length || active.length > MAX_STUDIO_PARTICIPANTS ||
+      new Set(active.map(m => m?.peerId)).size !== active.length ||
+      !active.some(m => m?.peerId === host)) return false;
+  return state.members.every(m => validId(m?.peerId) &&
+    typeof m.displayName === 'string' && m.displayName.length <= 50 &&
+    m.role === (m.peerId === host ? 'host' : 'guest') && Number.isFinite(m.joinedAt) &&
+    (m.transform == null || validTransform(m.transform)));
+}
 
 /**
  * Centralized incoming message validation pipeline.
@@ -64,7 +108,7 @@ export function validateIncomingMessage(data, fromPeerId, hostPeerId) {
   }
 
   // 3. Sender validation
-  if (!fromPeerId || typeof fromPeerId !== 'string') {
+  if (!validId(fromPeerId)) {
     return { valid: false, reason: 'invalid_sender' };
   }
 
@@ -74,8 +118,11 @@ export function validateIncomingMessage(data, fromPeerId, hostPeerId) {
   }
 
   if (data.type === PROTOCOL_TYPES.PARTICIPANT_UPDATE) {
-    if (data.peerId && data.peerId !== fromPeerId) {
+    if (data.peerId !== fromPeerId) {
       return { valid: false, reason: 'participant_update_impersonation' };
+    }
+    if (!validPatch(data.patch) || (data.updateId != null && !Number.isSafeInteger(data.updateId))) {
+      return { valid: false, reason: 'invalid_participant_patch' };
     }
   }
 
@@ -100,6 +147,9 @@ export function validateIncomingMessage(data, fromPeerId, hostPeerId) {
 
   // 5. Payload bounds
   if (data.type === PROTOCOL_TYPES.IDENTITY) {
+    if (typeof data.displayName !== 'string' || (data.peerId && data.peerId !== fromPeerId)) {
+      return { valid: false, reason: 'invalid_identity' };
+    }
     if (typeof data.displayName === 'string' && data.displayName.length > 50) {
       return { valid: false, reason: 'display_name_too_long' };
     }
@@ -111,19 +161,26 @@ export function validateIncomingMessage(data, fromPeerId, hostPeerId) {
         data.captureTimestamps.some(time => !Number.isFinite(time) || Math.abs(time - data.timestamp) > 360000))) {
       return { valid: false, reason: 'invalid_capture_schedule' };
     }
-    if (typeof data.totalShots === 'number' && (data.totalShots < 1 || data.totalShots > 10)) {
+    if (!Number.isInteger(data.totalShots) || !inRange(data.totalShots, 1, 10)) {
       return { valid: false, reason: 'invalid_shot_count' };
     }
-    if (typeof data.timerSec === 'number' && (data.timerSec < 0 || data.timerSec > 30)) {
+    if (!Number.isInteger(data.timerSec) || !inRange(data.timerSec, 0, 30)) {
       return { valid: false, reason: 'invalid_timer' };
     }
   }
 
-  if (data.type === PROTOCOL_TYPES.ROOM_STATE_SYNC && data.roomState) {
+  if (data.type === PROTOCOL_TYPES.ROOM_STATE_SYNC) {
     // Reject room state with oversized customBgUrl (>250KB data URL)
-    if (typeof data.roomState.customBgUrl === 'string' && data.roomState.customBgUrl.length > 250 * 1024) {
+    if (typeof data.roomState?.customBgUrl === 'string' && data.roomState.customBgUrl.length > 250 * 1024) {
       return { valid: false, reason: 'custom_bg_too_large' };
     }
+    if (!validRoom(data.roomState, hostPeerId)) return { valid: false, reason: 'invalid_room' };
+  }
+
+  if ([PROTOCOL_TYPES.CLOCK_REQUEST, PROTOCOL_TYPES.CLOCK_REPLY,
+       PROTOCOL_TYPES.CAPTURE_DONE, PROTOCOL_TYPES.CAPTURE_RELEASE].includes(data.type) &&
+      !Number.isSafeInteger(data.timestamp)) {
+    return { valid: false, reason: 'invalid_timestamp' };
   }
 
   // 6. Size limiting (rough estimate using JSON serialization)
@@ -145,6 +202,7 @@ export function validateIncomingMessage(data, fromPeerId, hostPeerId) {
 export function createIdentityMessage(peerId, displayName, role = 'guest') {
   return {
     type: PROTOCOL_TYPES.IDENTITY,
+    protocolVersion: 2,
     peerId,
     displayName: displayName || (role === 'host' ? 'Host' : 'Guest'),
     role,

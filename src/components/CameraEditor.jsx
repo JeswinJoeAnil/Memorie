@@ -1,4 +1,5 @@
 import { GradedPhoto } from './GradedPhoto.jsx';
+import { useNearViewport } from '../hooks/useNearViewport.js';
 import React, { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Move, Sparkles, Wand2 } from 'lucide-react';
@@ -6,6 +7,7 @@ import { filters } from '../constants/assets.js';
 import { Slider } from './Slider.jsx';
 
 function CameraEditorComponent(props) {
+  const [ref, near] = useNearViewport();
   const {
     activeFilter,
     setActiveFilter,
@@ -25,7 +27,7 @@ function CameraEditorComponent(props) {
   ];
 
   return (
-    <motion.section className="booth-card camera-editor-card" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', delay: 0.08 }}>
+    <motion.section ref={ref} className="booth-card camera-editor-card" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', delay: 0.08 }}>
       <div className="section-title"><Sparkles size={18} /><span>Live Effects</span></div>
       <div className="tool-tabs" role="tablist" aria-label="Live effect controls">
         {tabs.map((tab) => (
@@ -49,7 +51,7 @@ function CameraEditorComponent(props) {
             <div className="filter-grid">
               {filters.map((f) => (
                 <button key={f.id} type="button" className={activeFilter.id === f.id ? 'active' : ''} onClick={() => setActiveFilter(f)} aria-pressed={activeFilter.id === f.id}>
-                  <GradedPhoto src={f.preview} filter={f} alt="" aria-hidden="true" />
+                  {near ? <GradedPhoto src={f.preview} filter={f} previewSize={240} alt="" aria-hidden="true" /> : <img alt="" aria-hidden="true" />}
                   <span>{f.name}</span>
                 </button>
               ))}

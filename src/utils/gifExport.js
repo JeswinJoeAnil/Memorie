@@ -1,140 +1,60 @@
-/**
- * Animated GIF export — renders the full photostrip (photos, template overlay,
- * decorations, doodles) as an animated GIF by compositing each frame through
- * the DOM snapshot pipeline and encoding with gifenc.
- */
-import { GIFEncoder, quantize, applyPalette } from 'gifenc';
-import { domToCanvas } from 'modern-screenshot';
-import { gradePhoto } from './gradePhoto.js';
+import { GIFEncoder } from 'gifenc';
+import { createStripRenderer } from './exportCanvas.js';
+import { indexFrame } from './gifPalette.js';
 
-/**
- * Load an image URL as an HTMLImageElement.
- */
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
-    img.src = src;
+function inWorker(worker, pixels, signal) {
+  return new Promise(resolve => {
+    const fail = () => done(null);
+    const timer = setTimeout(fail, 15000);
+    signal?.addEventListener('abort', fail, { once: true });
+    const done = value => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', fail);
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      resolve(value);
+    };
+    worker.onmessage = event => done(event.data);
+    worker.onerror = worker.onmessageerror = () => done(null);
+    try { worker.postMessage(pixels, [pixels.buffer]); }
+    catch { done(null); }
   });
 }
 
-/**
- * Render a single strip frame to a canvas, swapping animated slot images.
- */
-async function renderFrame(stripElement, frameIndex, animations, photos, filter, width, height, scale) {
-  // Pre-grade animated frames if a filter is active
-  const gradedSources = {};
-  const hasFilter = filter.css || filter.pixel;
-  for (const [slotIdx, anim] of Object.entries(animations)) {
-    const fi = frameIndex % anim.frames.length;
-    const src = anim.frames[fi];
-    if (hasFilter) {
-      try {
-        const canvas = await gradePhoto(src, filter, 1600);
-        gradedSources[slotIdx] = canvas.toDataURL('image/jpeg', 0.92);
-      } catch {
-        gradedSources[slotIdx] = src;
-      }
-    } else {
-      gradedSources[slotIdx] = src;
-    }
-  }
-
-  // Also pre-grade static photos
-  const staticGraded = [];
-  for (let i = 0; i < photos.length; i++) {
-    if (animations[i]) continue;
-    if (hasFilter) {
-      try {
-        const canvas = await gradePhoto(photos[i], filter, 1600);
-        staticGraded[i] = canvas.toDataURL('image/jpeg', 0.92);
-      } catch {
-        staticGraded[i] = photos[i];
-      }
-    } else {
-      staticGraded[i] = photos[i];
-    }
-  }
-
-  return domToCanvas(stripElement, {
-    width,
-    height,
-    backgroundColor: null,
-    scale,
-    style: { transform: 'none', margin: '0', boxShadow: 'none' },
-    filter: node => !node.matches?.('.deco-handle, .deco-corner'),
-    onCloneEachNode(node) {
-      if (node instanceof HTMLImageElement && node.hasAttribute('data-photo-index')) {
-        const idx = Number(node.dataset.photoIndex);
-        if (animations[idx]) {
-          node.src = gradedSources[idx];
-        } else if (staticGraded[idx]) {
-          node.src = staticGraded[idx];
-        }
-      }
-      if (node.classList?.contains('active-deco')) {
-        node.style.outline = 'none';
-        node.style.boxShadow = 'none';
-      }
-    },
-  });
-}
-
-/**
- * Export the photostrip as an animated GIF.
- *
- * @param {Object} opts
- * @param {HTMLElement} opts.stripElement - The strip preview DOM node
- * @param {string[]} opts.photos - Array of photo data URLs (hero frames for animated slots)
- * @param {Object} opts.animations - Map of slot index → { frames: string[], boomerang: boolean }
- * @param {Object} opts.filter - Active filter config
- * @param {function} [opts.onProgress] - Progress callback (0–1)
- * @returns {Promise<Blob>} Animated GIF blob
- */
-export async function exportStripAsGif({ stripElement, photos, animations, filter, onProgress }) {
-  if (!stripElement) throw new Error('Strip preview is unavailable.');
-  await document.fonts.ready;
-
-  const width = stripElement.offsetWidth;
-  const height = stripElement.offsetHeight;
-  const scale = Math.min(600 / width, 2000 / height);
-  const scaledW = Math.round(width * scale);
-  const scaledH = Math.round(height * scale);
-
-  // Figure out total animation frames
-  const animEntries = Object.entries(animations);
-  const maxFrames = Math.max(...animEntries.map(([, a]) => a.frames.length), 1);
-  const fps = 12;
-  const delay = Math.round(1000 / fps);
-
+export async function exportStripAsGif(options) {
+  const { animations, onProgress, signal } = options;
+  const frames = Math.max(...Object.values(animations).map(a => a.frames.length), 1);
   const gif = GIFEncoder();
-
-  // Pre-grade static photos only once (first frame), cache them
-  const hasFilter = Boolean(filter.css || filter.pixel);
-
-  for (let f = 0; f < maxFrames; f++) {
-    if (onProgress) onProgress(f / maxFrames);
-
-    const canvas = await renderFrame(
-      stripElement, f, animations, photos, filter,
-      width, height, scale,
-    );
-
-    const ctx = canvas.getContext('2d');
-    const { data } = ctx.getImageData(0, 0, scaledW, scaledH);
-
-    // Quantize to 256-color palette and encode
-    const palette = quantize(data, 256);
-    const index = applyPalette(data, palette);
-    gif.writeFrame(index, scaledW, scaledH, { palette, delay });
-
-    // Let the browser breathe between frames
-    await new Promise(r => requestAnimationFrame(r));
+  const renderer = await createStripRenderer({ ...options, type: 'gif' });
+  let worker;
+  try {
+    if (typeof Worker !== 'undefined') {
+      try { worker = new Worker(new URL('./gifPalette.worker.js', import.meta.url), { type: 'module' }); }
+      catch { /* Local encoder fallback below. */ }
+    }
+    for (let i = 0; i < frames; i++) {
+      onProgress?.(i / frames);
+      const canvas = await renderer.render(i);
+      const { width, height } = canvas;
+      const ctx = canvas.getContext('2d');
+      const read = () => ctx.getImageData(0, 0, width, height).data;
+      const result = worker && await inWorker(worker, read(), signal);
+      signal?.throwIfAborted?.();
+      if (worker && !result) {
+        worker.terminate();
+        worker = null;
+      }
+      const { index, ...palette } = result || indexFrame(read());
+      // GIF delays are quantized to centiseconds. Distribute the rounding
+      // error over the clip so the export follows the 12 fps preview clock.
+      const delay = (Math.round((i + 1) * 100 / 12) - Math.round(i * 100 / 12)) * 10;
+      gif.writeFrame(index, width, height, { ...palette, delay });
+      if (!worker) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    gif.finish();
+    onProgress?.(1);
+    return new Blob([gif.bytesView()], { type: 'image/gif' });
+  } finally {
+    worker?.terminate();
+    renderer.dispose();
   }
-
-  gif.finish();
-  if (onProgress) onProgress(1);
-  return new Blob([gif.bytes()], { type: 'image/gif' });
 }

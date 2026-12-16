@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { doodlePointToExport, doodleWidthToExport } from '../utils/doodleGeometry.js';
 
@@ -6,7 +6,7 @@ function toPixelPoints(points, width, height, originalWidth = width) {
   return (points || []).map(point => doodlePointToExport(point, width, height, originalWidth)).filter(Boolean);
 }
 
-export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrush, previewWidth = 380 }) {
+export const DoodleCanvas = memo(function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrush, previewWidth = 380 }) {
   const containerRef = useRef(null);
   const svgRef = useRef(null);
   const strokeRef = useRef(null);
@@ -18,6 +18,10 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
       if (node.offsetWidth) setViewHeight(node.offsetHeight * previewWidth / node.offsetWidth);
     };
     measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
@@ -26,11 +30,10 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
   const appendPoint = e => {
     const stroke = active.current;
     if (!stroke || stroke.pointerId !== e.pointerId) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    const rect = stroke.rect;
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    const previous = stroke.path.points.at(-1);
+    const previous = stroke.path.points[stroke.path.points.length - 1];
     if (previous && Math.abs(previous.x - x) < 0.001 && Math.abs(previous.y - y) < 0.001) return;
     stroke.path.points.push({ x, y });
     const point = svgRef.current.createSVGPoint();
@@ -41,8 +44,10 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
 
   const handlePointerDown = e => {
     if (stripTab !== 'doodle' || active.current || e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    active.current = { pointerId: e.pointerId, path: { ...doodleBrush, previewWidth, points: [] } };
+    active.current = { pointerId: e.pointerId, rect, path: { ...doodleBrush, previewWidth, points: [] } };
     strokeRef.current.points.clear();
     appendPoint(e);
   };
@@ -50,7 +55,7 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
   const handlePointerUp = e => {
     const stroke = active.current;
     if (!stroke || stroke.pointerId !== e.pointerId) return;
-    appendPoint(e);
+    if (e.type === 'pointerup') appendPoint(e);
     if (stroke.path.points.length >= 2) setDoodlePaths(prev => [...prev, stroke.path]);
     active.current = null;
     strokeRef.current.points.clear();
@@ -68,6 +73,7 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
       onPointerMove={appendPoint}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onLostPointerCapture={handlePointerUp}
       style={{
         position: 'absolute',
         top: 0,
@@ -92,4 +98,4 @@ export function DoodleCanvas({ stripTab, doodlePaths, setDoodlePaths, doodleBrus
       </svg>
     </div>
   );
-}
+});

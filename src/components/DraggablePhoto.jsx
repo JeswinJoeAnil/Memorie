@@ -11,24 +11,28 @@ function DraggablePhotoComponent({
   rotation, 
   fitMode, 
   scale = { x: 1, y: 1 }, 
-  onScale, 
+  setPhotoScales,
   isActive, 
-  onPointerDown 
+  setActiveDecoId
 }) {
   const elementRef = useRef(null);
   const dragControls = useDragControls();
+  const activate = useCallback(() => setActiveDecoId?.(`photo-${index}`), [setActiveDecoId, index]);
+  const onScale = useCallback(updates => {
+    setPhotoScales?.(prev => ({ ...prev, [index]: { ...prev[index], ...updates } }));
+  }, [index, setPhotoScales]);
 
   const handlePointerDown = useCallback((e) => {
-    if (e.target.closest('.deco-handle')) return;
-    onPointerDown(e);
+    if (e.target.closest('.deco-handle, .deco-corner')) return;
+    activate();
     dragControls.start(e);
-  }, [dragControls, onPointerDown]);
+  }, [dragControls, activate]);
   
   return (
     <motion.div
       ref={elementRef}
       tabIndex={0}
-      onFocus={onPointerDown}
+      onFocus={activate}
       className={`photo-slot ${isActive ? 'active-deco' : ''}`}
       onKeyDown={e => {
         if (e.target !== e.currentTarget) return;
@@ -39,7 +43,8 @@ function DraggablePhotoComponent({
         onScale({ dx: (scale.dx || 0) + delta[0] * step, dy: (scale.dy || 0) + delta[1] * step });
       }}
       onDragEnd={(_, info) => {
-        const strip = elementRef.current.closest('.photo-result');
+        const strip = elementRef.current?.closest('.photo-result');
+        if (!strip) return;
         const factor = strip.getBoundingClientRect().width / strip.offsetWidth || 1;
         onScale({ dx: (scale.dx || 0) + info.offset.x / factor, dy: (scale.dy || 0) + info.offset.y / factor });
       }}
@@ -74,14 +79,8 @@ function DraggablePhotoComponent({
       <span>{String(index + 1).padStart(2, '0')}</span>
       {isActive && (
         <DecoHandles
-          deco={{ id: `photo-${index}`, scaleX: scale.x ?? 1, scaleY: scale.y ?? 1, rotation: 0 }}
-          setDecorations={(updater) => {
-            // Mock deco array update for photo scaling
-            const mockPrev = [{ id: `photo-${index}`, scaleX: scale.x ?? 1, scaleY: scale.y ?? 1, rotation: 0 }];
-            const result = typeof updater === 'function' ? updater(mockPrev) : updater;
-            const updated = result.find(d => d.id === `photo-${index}`);
-            if (updated) onScale?.({ x: updated.scaleX, y: updated.scaleY });
-          }}
+          deco={{ scaleX: scale.x ?? 1, scaleY: scale.y ?? 1, rotation: rotation + (index % 2 ? 1.5 : -1.2) }}
+          onScale={({ scaleX, scaleY }) => onScale({ x: scaleX, y: scaleY })}
           elementRef={elementRef}
           hideDelete
         />

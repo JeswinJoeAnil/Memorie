@@ -2,6 +2,7 @@
 const modules = import.meta.glob('../../assets/{photos,filters,stickers,misc,audio}/**/*.{png,jpg,jpeg,webp,svg,mp3,wav,ogg}', {
   eager: true, import: 'default', query: '?url&no-inline',
 });
+import boothPreview from '../../assets/photos/y2k-green.webp?booth-preview';
 import capturingMomentsOverlay from '../../assets/templates/capturing-moments.png';
 import template2Overlay from '../../assets/templates/2.png';
 
@@ -103,7 +104,7 @@ export const photoDimensions = new Map([
   [ASSETS.cameraWide, { width: 1200, height: 675, srcSet: `${asset('photos/camera-wide-small.webp')} 320w, ${ASSETS.cameraWide} 1200w` }],
   [ASSETS.cameraPoster, { width: 800, height: 1200, srcSet: `${asset('photos/camera-poster-small.webp')} 213w, ${ASSETS.cameraPoster} 800w` }],
   [ASSETS.cameraTop, { width: 474, height: 379, srcSet: `${asset('photos/camera-top-small.webp')} 320w, ${ASSETS.cameraTop} 474w` }],
-  [ASSETS.y2kGreen, { width: 1200, height: 800, srcSet: `${asset('photos/y2k-green-small.webp')} 320w, ${ASSETS.y2kGreen} 1200w` }],
+  [ASSETS.y2kGreen, { width: 1200, height: 800, srcSet: `${asset('photos/y2k-green-small.webp')} 320w, ${boothPreview} 720w, ${ASSETS.y2kGreen} 1200w` }],
   [ASSETS.cuteSnaps, { width: 651, height: 392, srcSet: `${asset('photos/cute-snaps-small.webp')} 320w, ${ASSETS.cuteSnaps} 651w` }],
   [ASSETS.doodleStrip, { width: 177, height: 189, srcSet: `${asset('photos/doodle-strip-small.webp')} 177w, ${ASSETS.doodleStrip} 177w` }],
 ]);
@@ -552,11 +553,4 @@ export const BACKGROUNDS = [
   { id: 'lilac', type: 'gradient', label: 'Lilac', from: '#c471ed', to: '#f64f59' },
   { id: 'aurora', type: 'gradient', label: 'Aurora', from: '#fccb90', to: '#d57eeb' },
   { id: 'rose', type: 'gradient', label: 'Rose', from: '#fddb92', to: '#d1fdff' },
-];
-
-/** URLs worth warming on startup (hero-critical). */
-export const PRELOAD_IMAGE_URLS = [
-  asset('photos/y2k-green-small.webp'),
-  asset('photos/scrapbook-small.webp'),
-  ASSETS.previewDigicam,
 ];

@@ -1,50 +1,33 @@
+import { useDialogFocus } from '../hooks/useDialogFocus.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { MessageSquare } from 'lucide-react';
 
-export function FeedbackOverlay({ onClose, ownerEmail }) {
+export function FeedbackOverlay({ onClose }) {
   const [status, setStatus] = useState('idle');
   const [msg, setMsg] = useState('');
   const [hp, setHp] = useState('');
-  const closeButtonRef = useRef(null);
-  const cardRef = useRef(null);
-
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (event.key === 'Tab') {
-        const focusable = cardRef.current?.querySelectorAll(
-          'button, [href], input:not([tabindex="-1"]), select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (!focusable || focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const cardRef = useDialogFocus(true, onClose);
+  const pending = useRef(null);
+  const closeTimer = useRef(null);
+  useEffect(() => () => {
+    clearTimeout(closeTimer.current);
+    pending.current?.abort();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!msg.trim() || hp) return; /* honeypot filled = bot */
+    if (pending.current || !msg.trim() || hp) return; /* honeypot filled = bot */
 
+    const request = new AbortController();
+    pending.current = request;
+    const timeout = setTimeout(() => request.abort(), 15000);
     setStatus('sending');
 
     try {
       const response = await fetch('https://formspree.io/f/mpqbybgq', {
         method: 'POST',
+        signal: request.signal,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -57,13 +40,15 @@ export function FeedbackOverlay({ onClose, ownerEmail }) {
 
       if (response.ok) {
         setStatus('success');
-        setTimeout(onClose, 2500);
+        closeTimer.current = setTimeout(onClose, 2500);
       } else {
         throw new Error('Failed to send');
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       setStatus('error');
+    } finally {
+      clearTimeout(timeout);
+      pending.current = null;
     }
   };
 
@@ -76,17 +61,17 @@ export function FeedbackOverlay({ onClose, ownerEmail }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-title"
-        aria-describedby="feedback-description"
+        aria-describedby={status === 'success' ? undefined : 'feedback-description'}
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.9, opacity: 0, y: 20 }}
       >
-        <button type="button" className="close-feedback" onClick={onClose} aria-label="Close feedback form" ref={closeButtonRef}>&times;</button>
+        <button type="button" className="close-feedback" onClick={onClose} aria-label="Close feedback form">&times;</button>
 
         {status === 'success' ? (
           <div className="feedback-success">
             <div className="success-icon">✦</div>
-            <h3>Feedback Sent!</h3>
+            <h3 id="feedback-title" role="status">Feedback sent!</h3>
             <p>Thanks for your feedback!</p>
           </div>
         ) : (

@@ -6,6 +6,8 @@ const root = join(process.cwd(), 'dist');
 const port = Number(process.env.PORT || 8788);
 const mime = {
   '.html': 'text/html; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
@@ -37,7 +39,7 @@ createServer((request, response) => {
       return;
     }
 
-    const relative = requested.replace(/^\/Memorie(?:\/|$)/, '/');
+    const relative = requested.replace(/^\/(?:Memorie|PHOTOBOOTH)(?:\/|$)/, '/');
     let filePath = join(root, relative);
     if (filePath !== root && !filePath.startsWith(root + sep)) {
       response.writeHead(404).end('Not found');

@@ -17,9 +17,22 @@ export function computeCaptureTimestamps(
   });
 }
 
-function sleepUntil(targetMs) {
-  const delay = Math.max(0, targetMs - Date.now());
-  return new Promise((resolve) => setTimeout(resolve, delay));
+
+function sleepUntil(targetMs, signal) {
+  if (signal?.aborted) return Promise.reject(new Error('Capture cancelled'));
+  const delay = targetMs - Date.now();
+  if (delay <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => {
+      signal?.removeEventListener('abort', cancel);
+      resolve();
+    }, delay);
+    function cancel() {
+      clearTimeout(id);
+      reject(new Error('Capture cancelled'));
+    }
+    signal?.addEventListener('abort', cancel, { once: true });
+  });
 }
 
 export async function executeCaptureSequence({
@@ -33,63 +46,39 @@ export async function executeCaptureSequence({
   onCountdown = () => {},
   onFlash = () => {},
   onShotIndex = () => {},
-  isCancelled = () => false,
+  signal,
 }) {
-  const capturedPhotos = [];
-
-  for (let shot = 1; shot <= totalShots; shot++) {
-    if (isCancelled()) break;
-
-    onShotIndex(shot);
-
-    const captureAt =
-      captureTimestamps[shot - 1] ??
-      Date.now() + (timerSec > 0 ? timerSec * 1000 : 0);
-
-    // 1. Synchronized countdown sequence
-    if (timerSec > 0) {
-      const countdownStart = captureAt - timerSec * 1000;
-      await sleepUntil(countdownStart);
-
+  const roster = getSceneParticipants().map(p => p.peerId);
+  const shots = [];
+  const fallback = computeCaptureTimestamps(totalShots, timerSec);
+  try {
+    for (let shot = 0; shot < totalShots; shot++) {
+      const captureAt = captureTimestamps[shot] ?? fallback[shot];
+      await sleepUntil(captureAt - timerSec * 1000, signal);
+      onShotIndex(shot + 1);
       for (let sec = timerSec; sec > 0; sec--) {
-        if (isCancelled()) break;
+        if (Date.now() >= captureAt - (sec - 1) * 1000) continue;
         onCountdown(sec);
-        await sleepUntil(captureAt - (sec - 1) * 1000);
+        await sleepUntil(captureAt - (sec - 1) * 1000, signal);
       }
       onCountdown(null);
-    } else {
-      await sleepUntil(captureAt);
-    }
-
-    if (isCancelled()) break;
-
-    // 2. Trigger flash effect
-    onFlash();
-
-    // 3. Render high-resolution composition snapshot matching photostrip frame
-    if (compositorEngine) {
-      const participants = getSceneParticipants();
-      const photoDataUrl = await compositorEngine.captureHD({
-        background,
-        split,
-        sceneParticipants: participants,
-        targetWidth: 1600,
-        targetHeight: 900,
-      });
-
-      if (photoDataUrl) {
-        capturedPhotos.push(photoDataUrl);
+      const sceneParticipants = getSceneParticipants();
+      if (signal?.aborted || Date.now() - captureAt > 1000 ||
+          roster.length !== sceneParticipants.length ||
+          sceneParticipants.some((p, i) => p.peerId !== roster[i])) {
+        throw new Error('The synchronized shot changed or expired');
       }
+      onFlash();
+      // Preview tier and video downscaling never determine the output size.
+      const photo = await compositorEngine.captureHD({
+        background, split, sceneParticipants, targetWidth: 1920, targetHeight: 1080,
+      });
+      if (!photo || signal?.aborted) throw new Error('Incomplete take');
+      shots.push(photo);
     }
-
-    // 4. Breathing room before next shot in multi-shot session
-    if (shot < totalShots && !isCancelled()) {
-      await sleepUntil(captureAt + 1200);
-    }
+    return shots;
+  } finally {
+    onCountdown(null);
+    onShotIndex(null);
   }
-
-  onCountdown(null);
-  onShotIndex(null);
-
-  return capturedPhotos;
 }

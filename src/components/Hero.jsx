@@ -9,6 +9,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CameraOverlay } from './CameraOverlay.jsx';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
+
+/* Below this width the hero drops its decorative mock cameras. On phones and
+   tablets they cost more scroll than they add, and the real viewfinder sits
+   right underneath. Laptops keep the full composition. */
+const DECORATION_QUERY = '(max-width: 1099px)';
 
 const PhotoStack = memo(function PhotoStackComponent({ photos, filter }) {
   return (
@@ -44,6 +50,7 @@ const StickerBubble = memo(function StickerBubbleComponent({ text, className = '
 
 function HeroComponent({ onStart, onStudioOpen, photos, filter, timestamp }) {
   const prefersReduced = useReducedMotion();
+  const showDecorations = !useMediaQuery(DECORATION_QUERY);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const springX = useSpring(x, { stiffness: 55, damping: 18 });
@@ -60,7 +67,7 @@ function HeroComponent({ onStart, onStudioOpen, photos, filter, timestamp }) {
   const heroPhotos = photos.slice(0, 3);
 
   return (
-    <section id="top" className="hero" onMouseMove={handleMouseMove}>
+    <section id="top" className="hero" onMouseMove={showDecorations ? handleMouseMove : undefined}>
       <div className="hero-copy">
         <motion.div className="tag" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>digital memories, made beautiful</motion.div>
         <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
@@ -80,26 +87,30 @@ function HeroComponent({ onStart, onStudioOpen, photos, filter, timestamp }) {
         </div>
       </div>
 
-      <motion.div className="hero-camera" style={{ x: springX, y: springY, rotate }} aria-hidden="true">
-        <div className="camera-shell">
-          <div className="camera-screen">
-            <PhotoStack photos={heroPhotos} filter={filter} />
-            <CameraOverlay timestamp={timestamp} />
-          </div>
-          <div className="camera-controls">
-            <span className="camera-dot"><Sparkles size={15} /></span>
-            <span className="shutter"><Camera size={28} /></span>
-            <span>Y2K</span>
-          </div>
-        </div>
-        <div className="tape tape-top" />
-        <StickerBubble text="good vibes" className="hero-sticker one" reduced={prefersReduced} />
-        <StickerBubble text="collect beautiful memories" className="hero-sticker two" reduced={prefersReduced} />
-      </motion.div>
+      {showDecorations && (
+        <>
+          <motion.div className="hero-camera" style={{ x: springX, y: springY, rotate }} aria-hidden="true">
+            <div className="camera-shell">
+              <div className="camera-screen">
+                <PhotoStack photos={heroPhotos} filter={filter} />
+                <CameraOverlay timestamp={timestamp} />
+              </div>
+              <div className="camera-controls">
+                <span className="camera-dot"><Sparkles size={15} /></span>
+                <span className="shutter"><Camera size={28} /></span>
+                <span>Y2K</span>
+              </div>
+            </div>
+            <div className="tape tape-top" />
+            <StickerBubble text="good vibes" className="hero-sticker one" reduced={prefersReduced} />
+            <StickerBubble text="collect beautiful memories" className="hero-sticker two" reduced={prefersReduced} />
+          </motion.div>
 
-      <motion.div className="hero-side-device" initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.24, type: 'spring' }}>
-        <DeviceFrame photos={photos} filter={filter} compact timestamp={timestamp} />
-      </motion.div>
+          <motion.div className="hero-side-device" initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.24, type: 'spring' }}>
+            <DeviceFrame photos={photos} filter={filter} compact timestamp={timestamp} />
+          </motion.div>
+        </>
+      )}
     </section>
   );
 }

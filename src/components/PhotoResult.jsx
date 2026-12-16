@@ -1,7 +1,7 @@
 import { TemplateSlot } from './TemplateSlot.jsx';
 import { GradedPhoto } from './GradedPhoto.jsx';
 import { AnimatedSlot } from './AnimatedSlot.jsx';
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { asset } from '../constants/assets.js';
 import { DraggableDeco } from './DraggableDeco.jsx';
 import { DraggablePhoto } from './DraggablePhoto.jsx';
@@ -30,6 +30,7 @@ function PhotoResultComponent({
   stripBackground,
   stripElementRef,
   capturedAnimations,
+  developing,
 }) {
   const wrapperRef = useRef(null);
   const stripRef = useRef(null);
@@ -39,34 +40,38 @@ function PhotoResultComponent({
 
   const isCustom = frame.type === 'custom';
 
-  useEffect(() => {
+  // The observer follows geometry changes on the same strip. Re-reading
+  // offsets synchronously on every template click forces a second layout.
+  const layoutKey = typeof ResizeObserver === 'undefined' ? frame.id + ':' + photos.length : isCustom;
+  useLayoutEffect(() => {
     if (!wrapperRef.current || !stripRef.current) return;
     const compute = () => {
       if (!wrapperRef.current || !stripRef.current) return;
       const wW = wrapperRef.current.clientWidth - 32;
-      const rawH = wrapperRef.current.clientHeight;
-      const wH = (rawH > 100 ? rawH : 550) - 32;
+      const wH = wrapperRef.current.clientHeight - 32;
       const sW = stripRef.current.offsetWidth || 380;
       const sH = stripRef.current.offsetHeight || 800;
-      if (!sW || !sH || wW <= 0) return;
+      if (!sW || !sH || wW <= 0 || wH <= 0) return;
       const s = Math.min(wW / sW, wH / sH, 1);
       setScale(s);
-      setMarginBottomVal(s < 1 ? -(stripRef.current.offsetHeight * (1 - s)) : 0);
+      setMarginBottomVal(s < 1 ? -(sH * (1 - s)) : 0);
 
       setPreviewW(sW);
     };
     compute();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', compute);
+      return () => window.removeEventListener('resize', compute);
+    }
     const ro = new ResizeObserver(compute);
     ro.observe(wrapperRef.current);
     ro.observe(stripRef.current);
     return () => ro.disconnect();
-  }, [photos.length, frame.id]);
+  }, [layoutKey]);
 
   const onStripBackdropClick = useCallback((e) => {
     if (e.target === e.currentTarget) setActiveDecoId(null);
   }, [setActiveDecoId]);
-
-  const makeDecoActivate = useCallback((id) => () => setActiveDecoId(id), [setActiveDecoId]);
 
   const setStripNode = useCallback((node) => {
     stripRef.current = node;
@@ -118,6 +123,8 @@ function PhotoResultComponent({
               <TemplateSlot key={index} slot={slot}>
                 {anim ? (
                   <AnimatedSlot
+                    filter={filter}
+                    paused={Boolean(developing)}
                     frames={anim.frames}
                     index={index}
                     alt={`Animated photo ${index + 1} in the strip`}
@@ -156,7 +163,7 @@ function PhotoResultComponent({
 
           <div className="decorations-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 22 }}>
             {decorations.map(deco => (
-              <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} onPointerDown={makeDecoActivate(deco.id)} />
+              <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
             ))}
           </div>
         </div>
@@ -195,14 +202,21 @@ function PhotoResultComponent({
           const anim = capturedAnimations?.[index];
           if (anim) {
             return (
-              <div key={`photo-${index}`} className="photo-slot-frame">
+              <div key={`photo-${index}`} className="photo-slot-frame" style={{ position: 'relative', overflow: 'hidden' }}>
+                {/* Keep layout anchored to the actual source aspect while a graded frame is prepared. */}
+                {(filter.pixel || (filter.css && filter.css !== 'none')) && (
+                  <img src={photo} alt="" aria-hidden="true" data-clip-size="" style={{ display: 'block', width: '100%', visibility: 'hidden' }} />
+                )}
                 <AnimatedSlot
+                  filter={filter}
+                  paused={Boolean(developing)}
                   frames={anim.frames}
                   index={index}
                   alt={`Animated photo ${index + 1}`}
                   style={{
                     width: '100%',
                     height: '100%',
+                    display: 'block',
                     objectFit: fitSettings?.[index] === 'contain' ? 'contain' : 'cover',
                     transform: `scale(${(photoScales?.[index]?.x ?? 1) * zoom}, ${(photoScales?.[index]?.y ?? 1) * zoom}) rotate(${rotation}deg)`,
                     transformOrigin: 'center center',
@@ -220,10 +234,10 @@ function PhotoResultComponent({
               zoom={zoom}
               rotation={rotation}
               fitMode={fitSettings?.[index]}
-              scale={photoScales?.[index] || { x: 1, y: 1 }}
-              onScale={(newScale) => setPhotoScales?.(prev => ({ ...prev, [index]: { ...prev[index], ...newScale } }))}
+              scale={photoScales?.[index]}
+              setPhotoScales={setPhotoScales}
               isActive={activeDecoId === `photo-${index}`}
-              onPointerDown={() => setActiveDecoId?.(`photo-${index}`)}
+              setActiveDecoId={setActiveDecoId}
             />
           );
         })}
@@ -233,7 +247,7 @@ function PhotoResultComponent({
 
         <div className="decorations-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 22 }}>
           {decorations.map(deco => (
-            <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} onPointerDown={makeDecoActivate(deco.id)} />
+            <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
           ))}
         </div>
         <div className="tape tape-a" />

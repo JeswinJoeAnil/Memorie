@@ -10,95 +10,112 @@ import { StudioRoom } from './StudioRoom.jsx';
 /**
  * StudioMode — Top-level orchestrator for the multiplayer Studio feature.
  */
-function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStream, existingPhotoCount }) {
+function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStream, existingPhotoCount, onStreamBorrowed }) {
   const [phase, setPhase] = useState('entry');
   const [permissionError, setPermissionError] = useState('');
   const localStreamRef = useRef(null);
 
   const studio = useStudioRoom();
 
-  const requestMedia = useCallback(async () => {
-    setPermissionError('');
-    studio.setErrorMessage?.('');
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('getUserMedia not supported');
-      }
-      const stream = existingStream?.getVideoTracks().some(track => track.readyState === 'live')
-        ? existingStream.clone()
-        : await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      if (!active.current) {
-        stream.getTracks().forEach(track => track.stop());
-        return null;
-      }
-      localStreamRef.current = stream;
-      return stream;
-    } catch (err) {
-      console.warn('Camera permission denied:', err);
-      const name = err?.name || '';
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setPermissionError('Camera permission denied. Please allow camera access and try again.');
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setPermissionError('No camera found. Please connect a camera and try again.');
-      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-        setPermissionError('Camera is in use by another application. Please close other apps using the camera.');
-      } else {
-        setPermissionError('Camera permission is required for Studio Mode. Please allow camera access and try again.');
-      }
-      return null;
-    }
-  }, [studio, existingStream]);
+  const generation = useRef(0);
+  const entering = useRef(false);
+  const [waitingForPeers, setWaitingForPeers] = useState(false);
+  const releaseCamera = useCallback(() => {
+    localStreamRef.current?.getTracks().forEach(track => track.stop());
+    localStreamRef.current = null;
+  }, []);
 
-  const active = useRef(true);
   const enterStudio = async (name, code = '') => {
+    if (entering.current) return;
     if (existingPhotoCount && !window.confirm('Your completed Studio strip will replace the photos currently in your editor. Continue?')) return;
+    entering.current = true;
+    const attempt = ++generation.current;
+    setPermissionError('');
+    studio.setErrorMessage('');
     setPhase('permission');
-    const stream = await requestMedia();
-    if (!stream || !active.current) return;
-    setPhase('connecting');
-    studio.setDisplayName(name);
-    const success = code ? await studio.joinRoom(code, stream, name) : await studio.createRoom(stream, name);
-    if (!active.current) return;
-    if (success) setPhase(code ? 'room' : 'lobby');
-    else {
-      setPermissionError('The studio could not connect. Check the room code and try again.');
-      setPhase('permission');
+    if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+      setPermissionError('Studio needs camera access and WebRTC. Open the secure site in a supported browser, or try the solo booth.');
+      return;
+    }
+    try {
+      const video = existingStream?.getVideoTracks().find(track => track.readyState === 'live');
+      // Own only our video clone. Pause and leave must never affect the booth
+      // camera or accidentally share any other tracks in a borrowed stream.
+      const stream = video
+        ? new MediaStream([video.clone()])
+        : await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      if (generation.current !== attempt) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      if (video) onStreamBorrowed?.();
+      localStreamRef.current = stream;
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (generation.current === attempt) studio.setErrorMessage('Camera disconnected. Reconnect it and rejoin the studio.');
+      }, { once: true });
+      setPhase('connecting');
+      const success = code ? await studio.joinRoom(code, stream, name) : await studio.createRoom(stream, name);
+      if (generation.current !== attempt) return;
+      if (success) setPhase(code ? 'room' : 'lobby');
+      else {
+        releaseCamera();
+        setPermissionError('The studio could not connect. Check the room code and try again.');
+      }
+    } catch (err) {
+      if (generation.current !== attempt) return;
+      releaseCamera();
+      const errors = {
+        NotAllowedError: 'Camera permission denied. Allow camera access and try again.',
+        NotFoundError: 'No camera found. Connect a camera and try again.',
+        NotReadableError: 'Camera unavailable. Close other apps using the camera and try again.',
+      };
+      setPermissionError(errors[err?.name] || 'Could not start the studio. Check camera access and try again.');
     }
   };
 
-  const handleEnterStudio = useCallback(() => {
-    setPhase('room');
-  }, []);
-
+  const handleEnterStudio = useCallback(() => setPhase('room'), []);
   const handleLeave = useCallback(() => {
+    generation.current++;
+    entering.current = false;
     studio.leaveRoom();
     segmentationManager.destroy();
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((t) => t.stop());
-      localStreamRef.current = null;
-    }
+    releaseCamera();
+    setWaitingForPeers(false);
+    setPermissionError('');
     setPhase('entry');
-  }, [studio]);
+  }, [studio.leaveRoom, releaseCamera]);
 
   const handleClose = useCallback(() => {
     handleLeave();
     onClose();
   }, [handleLeave, onClose]);
 
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-      segmentationManager.destroy();
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach((t) => t.stop());
-      }
-    };
-  }, []);
+  const finishCapture = useCallback(async (photos, shots) => {
+    const attempt = generation.current;
+    const status = setTimeout(() => setWaitingForPeers(true), 350);
+    try {
+      await studio.waitForCapture();
+    } finally {
+      clearTimeout(status);
+    }
+    if (generation.current === attempt) {
+      setWaitingForPeers(false);
+      onCaptureComplete(photos, shots);
+    }
+  }, [studio.waitForCapture, onCaptureComplete]);
 
+  useEffect(() => {
+    window.addEventListener('pagehide', handleLeave);
+    return () => {
+      generation.current++;
+      window.removeEventListener('pagehide', handleLeave);
+      segmentationManager.destroy();
+      releaseCamera();
+    };
+  }, [handleLeave, releaseCamera]);
   const selfMember = studio.roomState?.members?.find((m) => m.peerId === studio.selfPeerId);
 
   const dialog = useDialogFocus(isOpen, handleClose);
@@ -116,97 +133,36 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
         />
       )}
 
-      {phase === 'permission' && (
-        <motion.div
-          key="studio-permission"
-          className="studio-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <div className="studio-overlay-backdrop" />
-          <motion.div
-            className="studio-modal studio-permission-modal"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 30 }}
-          >
-            <div className="studio-permission-content">
-              {(studio.errorMessage || permissionError) ? (
-                <>
-                  <p className="studio-permission-error">{studio.errorMessage || permissionError}</p>
-                  <button type="button" className="studio-join-btn" onClick={() => {
-                    if (localStreamRef.current) {
-                      localStreamRef.current.getTracks().forEach((t) => t.stop());
-                      localStreamRef.current = null;
-                    }
-                    studio.leaveRoom();
-                    setPermissionError('');
-                    setPhase('entry');
-                  }}>
-                    Go Back
-                  </button>
-                </>
-              ) : (
-                <>
-                  <motion.div
-                    className="studio-loading-spinner"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  />
-                  <p className="studio-permission-text">Preparing your camera...</p>
-                </>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-
-      {phase === 'connecting' && (
+      {(phase === 'permission' || phase === 'connecting') && (
         <motion.div
           key="studio-connecting"
           className="studio-overlay"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
         >
           <div className="studio-overlay-backdrop" />
-          <motion.div
-            className="studio-modal studio-permission-modal"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 30 }}
-          >
+          <div className="studio-modal studio-permission-modal">
             <div className="studio-permission-content">
-              {studio.errorMessage ? (
-                <>
-                  <p className="studio-permission-error">{studio.errorMessage}</p>
-                  <button
-                    type="button"
-                    className="studio-join-btn"
-                    onClick={() => {
-                      studio.leaveRoom();
-                      setPhase('entry');
-                    }}
-                  >
-                    Go Back
-                  </button>
-                </>
+              {(studio.errorMessage || permissionError) ? (
+                <p role="alert" className="studio-permission-error">{studio.errorMessage || permissionError}</p>
               ) : (
                 <>
-                  <motion.div
-                    className="studio-loading-spinner"
+                  <motion.div className="studio-loading-spinner"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   />
-                  <p className="studio-permission-text">Finding your studio...</p>
+                  <p role="status" className="studio-permission-text">
+                    {phase === 'permission' ? 'Preparing your camera...' : 'Finding your studio...'}
+                  </p>
                 </>
               )}
+              <button type="button" className="studio-join-btn" onClick={handleLeave}>
+                {studio.errorMessage || permissionError ? 'Go Back' : 'Cancel'}
+              </button>
             </div>
-          </motion.div>
+          </div>
         </motion.div>
       )}
-
       {phase === 'lobby' && (
         <motion.div
           key="studio-lobby"
@@ -223,6 +179,7 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
             displayName={studio.displayName}
             selfPeerId={studio.selfPeerId}
             onEnterStudio={handleEnterStudio}
+            connectionError={studio.errorMessage}
             onLeave={handleClose}
             mirrorOn={selfMember?.mirror ?? true}
           />
@@ -237,6 +194,11 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
+          {waitingForPeers && (
+            <p role="status" className="studio-session-error" style={{ position: 'absolute', top: '5%' }}>
+              Finishing the group photo…
+            </p>
+          )}
           <StudioRoom
             isHost={studio.isHost}
             roomCode={studio.roomCode}
@@ -249,7 +211,7 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
             broadcast={studio.broadcast}
             onData={studio.onData}
             onLeave={handleClose}
-            onCaptureComplete={onCaptureComplete}
+            onCaptureComplete={finishCapture}
             updateSelfParticipant={studio.updateSelfParticipant}
             updateHostSettings={studio.updateHostSettings}
             getStreamForPeer={studio.getStreamForPeer}

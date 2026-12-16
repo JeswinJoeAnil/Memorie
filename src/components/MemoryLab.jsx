@@ -1,3 +1,4 @@
+import { encodeStill } from '../utils/encodeStill.js';
 import { useDialogFocus } from '../hooks/useDialogFocus.js';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -7,14 +8,12 @@ import {
   Grid2X2,
   Image as ImageIcon,
 } from 'lucide-react';
-import { renderExport } from '../utils/exportCanvas.js';
-import { exportStripAsGif } from '../utils/gifExport.js';
 import { DevelopingOverlay } from './DevelopingOverlay.jsx';
 
 function MemoryLabComponent(props) {
   const { photos, filter, frame, developing, setDeveloping, mode,
     resultImage, setResultImage, stripElementRef, capturedAnimations } = props;
-  const busy = useRef(false);
+  const operation = useRef(null);
   const mounted = useRef(false);
   const resultUrl = useRef(null);
   const [exportStatus, setExportStatus] = useState('');
@@ -22,99 +21,55 @@ function MemoryLabComponent(props) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      operation.current?.abort();
       if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
       setResultImage(null);
     };
   }, [setResultImage]);
 
-  const exportCanvas = useCallback(async (type) => {
-    if (type !== 'png' && type !== 'jpg') {
-      setExportStatus('That export format is not available yet.');
-      return;
-    }
-    if (!Array.isArray(photos) || photos.length === 0) {
-      setExportStatus('Capture photos first — nothing to download yet.');
-      return;
-    }
-
-    if (busy.current) return;
-    busy.current = true;
+  const exportStrip = useCallback(async (type) => {
+    if (operation.current || !photos.length) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    const label = type.toUpperCase();
+    const options = { photos, filter, type, stripElement: stripElementRef?.current, signal: controller.signal };
     setDeveloping(type);
-    setExportStatus(`Preparing ${type.toUpperCase()} download...`);
+    setExportStatus(`Preparing ${label} download...`);
+    let canvas;
     try {
-      // No artificial delay — render immediately so repeated exports feel instant.
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-      setExportStatus(`Compositing ${photos.length} photo${photos.length === 1 ? '' : 's'}...`);
-      const canvas = await renderExport({
-        photos, filter, type,
-        stripElement: stripElementRef?.current || null,
-      });
-
-      const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob((value) => {
-          if (value) resolve(value);
-          else reject(new Error('Could not generate image.'));
-        }, type === 'png' ? 'image/png' : 'image/jpeg', 0.92);
-      });
-
-      if (!mounted.current) return;
+      let blob;
+      if (type === 'gif') {
+        const { exportStripAsGif } = await import('../utils/gifExport.js');
+        blob = await exportStripAsGif({
+          ...options, animations: capturedAnimations || {},
+          onProgress: p => setExportStatus(`Encoding GIF... ${Math.round(p * 100)}%`),
+        });
+      } else {
+        const { renderExport } = await import('../utils/exportCanvas.js');
+        canvas = await renderExport(options);
+        blob = await encodeStill(canvas, type === 'png' ? 'image/png' : 'image/jpeg', 0.92);
+      }
+      if (!mounted.current || controller.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
       resultUrl.current = url;
+      setResultImage(url);
       const stamp = new Date().toISOString().slice(0, 16).replace(/[:T-]/g, '');
       const link = document.createElement('a');
-      link.download = `memorie-${stamp}-${frame.id}.${type === 'png' ? 'png' : 'jpg'}`;
+      link.download = `memorie-${stamp}-${frame.id}.${type}`;
       link.href = url;
       document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setResultImage(url);
-      setExportStatus(`${type.toUpperCase()} ready — download started. Tap preview to save on mobile.`);
+      try { link.click(); }
+      finally { link.remove(); }
+      setExportStatus(`${label} ready — download started. Tap preview to save on mobile.`);
     } catch (err) {
-      console.error('Export failed:', err);
-      setExportStatus('Download failed. One of the assets might have failed to load.');
+      if (!controller.signal.aborted) {
+        console.error('Export failed:', err);
+        setExportStatus(`${label} export failed. Check that all photos and artwork loaded, then try again.`);
+      }
     } finally {
-      busy.current = false;
-      setDeveloping(null);
-    }
-  }, [photos, filter, frame.id, setDeveloping, setResultImage, stripElementRef]);
-
-  const exportGif = useCallback(async () => {
-    if (!Array.isArray(photos) || photos.length === 0) {
-      setExportStatus('Capture photos first — nothing to download yet.');
-      return;
-    }
-    if (busy.current) return;
-    busy.current = true;
-    setDeveloping('gif');
-    setExportStatus('Recording GIF frames...');
-    try {
-      await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-      const blob = await exportStripAsGif({
-        stripElement: stripElementRef?.current || null,
-        photos,
-        animations: capturedAnimations || {},
-        filter,
-        onProgress: (p) => setExportStatus(`Encoding GIF... ${Math.round(p * 100)}%`),
-      });
-      if (!mounted.current) return;
-      const url = URL.createObjectURL(blob);
-      if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
-      resultUrl.current = url;
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[:T-]/g, '');
-      const link = document.createElement('a');
-      link.download = `memorie-${stamp}-${frame.id}.gif`;
-      link.href = url;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setResultImage(url);
-      setExportStatus('GIF ready — download started. Tap preview to save on mobile.');
-    } catch (err) {
-      console.error('GIF export failed:', err);
-      setExportStatus('GIF export failed. Try again.');
-    } finally {
-      busy.current = false;
+      if (canvas) canvas.width = 0;
+      operation.current = null;
       setDeveloping(null);
     }
   }, [photos, capturedAnimations, filter, frame.id, setDeveloping, setResultImage, stripElementRef]);
@@ -133,10 +88,10 @@ function MemoryLabComponent(props) {
   return (
     <>
       <div className="export-grid">
-        <button type="button" onClick={() => exportCanvas('png')} disabled={!hasPhotos || Boolean(developing)} title={hasPhotos ? 'Download full strip as PNG (best quality)' : 'Capture photos first'}><ImageIcon size={18} /> Download <span>PNG · best</span><Download size={16} /></button>
-        <button type="button" onClick={() => exportCanvas('jpg')} disabled={!hasPhotos || Boolean(developing)} title={hasPhotos ? 'Download full strip as JPG (smaller file)' : 'Capture photos first'}><Grid2X2 size={18} /> Download <span>JPG · small</span><Download size={16} /></button>
+        <button type="button" onClick={() => exportStrip('png')} disabled={!hasPhotos || Boolean(developing)} title={hasPhotos ? 'Download full strip as PNG (best quality)' : 'Capture photos first'}><ImageIcon size={18} /> Download <span>PNG · best</span><Download size={16} /></button>
+        <button type="button" onClick={() => exportStrip('jpg')} disabled={!hasPhotos || Boolean(developing)} title={hasPhotos ? 'Download full strip as JPG (smaller file)' : 'Capture photos first'}><Grid2X2 size={18} /> Download <span>JPG · small</span><Download size={16} /></button>
         {hasAnimations && (
-          <button type="button" className="gif-export-btn" onClick={exportGif} disabled={!hasPhotos || Boolean(developing)} title="Download full strip as animated GIF"><Film size={18} /> Download <span>GIF · animated</span><Download size={16} /></button>
+          <button type="button" className="gif-export-btn" onClick={() => exportStrip('gif')} disabled={!hasPhotos || Boolean(developing)} title="Download full strip as animated GIF"><Film size={18} /> Download <span>GIF · animated</span><Download size={16} /></button>
         )}
       </div>
       {!hasPhotos && <p className="export-status" role="status">Capture photos first — we never export sample photos.</p>}

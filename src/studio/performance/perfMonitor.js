@@ -1,64 +1,48 @@
-/**
- * Lightweight perf monitor: EMA fps + segment cost, with auto-degrade callback.
- * No dependencies; safe to call every frame.
- */
+const LEVELS = ['performance', 'balanced', 'high'];
 
+/** Profile the actual work. A camera delivering 15 fps is not by itself slow. */
 export class PerfMonitor {
-  constructor({ onDegrade = null } = {}) {
-    this.onDegrade = onDegrade;
-    this.frames = 0;
-    this.fps = 60;
-    this._lastFpsT = 0;
-    this.avgSegMs = 0;
-    this.avgRenderMs = 0;
-    this.degraded = false;
-    this._lowSince = 0;
+  constructor({ tier, onChange } = {}) {
+    this.preferred = tier;
+    this.tier = tier;
+    this.onChange = onChange;
+    this.reset();
   }
 
-  beginFrame(now) {
-    if (!this._lastFpsT) this._lastFpsT = now;
-    return now;
+  reset() {
+    this.frames = this.fps = this.avgRenderMs = 0;
+    this.lastSample = this.previous = null;
+    this.slow = this.fast = 0;
   }
 
-  endFrame(now, start) {
-    const dt = now - start;
-    // EMA render cost
-    this.avgRenderMs = this.avgRenderMs ? this.avgRenderMs * 0.9 + dt * 0.1 : dt;
+  record(start, end) {
+    // Ignore gaps when there was no new video or the tab was hidden.
+    if (this.previous != null && start - this.previous > 1000) this.reset();
+    this.previous = end;
+    this.lastSample ??= start;
+    const dt = end - start;
+    this.avgRenderMs = this.frames || this.fps ? this.avgRenderMs * 0.9 + dt * 0.1 : dt;
     this.frames++;
-    const elapsed = now - this._lastFpsT;
-    if (elapsed >= 1000) {
-      this.fps = Math.round((this.frames * 1000) / elapsed);
-      this.frames = 0;
-      this._lastFpsT = now;
-      this._checkAutoDegrade(now);
-    }
-  }
+    const elapsed = end - this.lastSample;
+    if (elapsed < 1000) return;
+    this.fps = Math.round(this.frames * 1000 / elapsed);
+    this.frames = 0;
+    this.lastSample = end;
 
-  recordSeg(ms) {
-    this.avgSegMs = this.avgSegMs ? this.avgSegMs * 0.85 + ms * 0.15 : ms;
-  }
-
-  _checkAutoDegrade(now) {
-    if (this.degraded || !this.onDegrade) return;
-    // Sustained low fps + heavy frames -> ask host app to drop a tier
-    const slow = this.fps < 22 && this.avgRenderMs > 24;
-    if (slow) {
-      if (!this._lowSince) this._lowSince = now;
-      if (now - this._lowSince > 4000) {
-        this.degraded = true;
-        try { this.onDegrade({ fps: this.fps, avgRenderMs: this.avgRenderMs }); } catch {}
-      }
-    } else {
-      this._lowSince = 0;
+    const heavy = this.avgRenderMs > 24 || (this.avgRenderMs > 16 && this.fps < 22);
+    this.slow = heavy ? this.slow + 1 : 0;
+    this.fast = this.avgRenderMs < 11 && this.fps >= 20 ? this.fast + 1 : 0;
+    const current = LEVELS.indexOf(this.tier);
+    const next = this.slow >= 4 ? Math.max(0, current - 1)
+      : this.fast >= 12 ? Math.min(LEVELS.indexOf(this.preferred), current + 1) : current;
+    if (current !== next) {
+      this.tier = LEVELS[next];
+      this.slow = this.fast = 0;
+      this.onChange?.(this.tier);
     }
   }
 
   snapshot() {
-    return {
-      fps: this.fps,
-      avgSegMs: Math.round(this.avgSegMs * 10) / 10,
-      avgRenderMs: Math.round(this.avgRenderMs * 10) / 10,
-      degraded: this.degraded,
-    };
+    return { fps: this.fps, avgRenderMs: Math.round(this.avgRenderMs * 10) / 10 };
   }
 }

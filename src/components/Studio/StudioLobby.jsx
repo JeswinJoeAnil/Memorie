@@ -1,5 +1,5 @@
 import { InviteButton } from './StudioReview.jsx';
-import React, { memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Sparkles, Users } from 'lucide-react';
 
@@ -17,16 +17,22 @@ function StudioLobbyComponent({
   displayName,
   selfPeerId,
   onEnterStudio,
+  connectionError,
   onLeave,
   mirrorOn = true,
 }) {
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const copyCode = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(roomCode);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       /* Clipboard API unavailable — select the text instead */
       const el = document.getElementById('studio-room-code-display');
@@ -79,7 +85,8 @@ function StudioLobbyComponent({
             </motion.span>
           ))}
         </div>
-        <p className="studio-lobby-hint">Invite a friend by link or share the room code.</p>
+        {connectionError && <p role="alert" className="studio-session-error">{connectionError}</p>}
+        <p className="studio-lobby-hint">Share your link or code only with people you trust.</p>
         <InviteButton code={roomCode} />
         <motion.button
           type="button"
@@ -95,7 +102,7 @@ function StudioLobbyComponent({
       <div className="studio-lobby-divider" />
 
       <div className="studio-lobby-participants">
-        <div className="studio-lobby-participants-header">
+        <div className="studio-lobby-participants-header" role="status">
           {totalParticipants <= 1 ? (
             <motion.span
               className="studio-waiting-text"

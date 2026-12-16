@@ -46,7 +46,6 @@ export function SiteChrome({
         {isFeedbackOpen && (
           <FeedbackOverlay
             onClose={onFeedbackClose}
-            ownerEmail="jeswinjoeanil5@gmail.com"
           />
         )}
       </AnimatePresence>

@@ -26,7 +26,7 @@ function HeaderComponent({
   const lastScrollY = useRef(0);
 
   useEffect(() => {
-    let ticking = false;
+    let ticking = 0;
     let accumulatedDelta = 0;
 
     const updateScroll = () => {
@@ -59,18 +59,20 @@ function HeaderComponent({
       }
 
       lastScrollY.current = currentScrollY;
-      ticking = false;
+      ticking = 0;
     };
 
     const handleScroll = () => {
       if (!ticking) {
-        window.requestAnimationFrame(updateScroll);
-        ticking = true;
+        ticking = window.requestAnimationFrame(updateScroll);
       }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.cancelAnimationFrame(ticking);
+    };
   }, [isMenuOpen]);
 
   const links = currentPage === '404' || (currentPage === 'editor' && !capturedCount) ? [] : currentPage === 'editor'
@@ -125,7 +127,7 @@ function HeaderComponent({
       </nav>
       <div className="header-actions">
         <div className="audio-controls-group">
-          <button type="button" className="pill-button audio-toggle" onClick={toggleAudio} aria-pressed={audioOn}>
+          <button type="button" className="pill-button audio-toggle" onClick={toggleAudio} aria-label="Sound" aria-pressed={audioOn}>
             <CassetteTape size={16} />
             <span className="audio-label">{audioOn ? 'Sound On' : 'Sound Off'}</span>
             <Sparkles size={14} />

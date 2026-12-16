@@ -1,71 +1,50 @@
-/**
- * Studio Background Renderer v2 — cached static layer.
- * The studio backdrop (gradient + glow + floor + custom image) is static for
- * many frames, so we pre-render it once to an offscreen canvas keyed by
- * background id + size + glow toggle. Per-frame cost becomes one drawImage.
- * Visual output is identical to the uncached version.
- */
+// One preview layer and its source. An HD still is painted directly on its
+// own canvas, so there is no long-lived copy of an uploaded background.
+let scene;
+let image;
+let imageUrl;
 
-const _imageCache = new Map();
-const MAX_BG_CACHE = 4;
-// Prerendered full-scene backgrounds: key -> canvas
-const _sceneCache = new Map();
-const MAX_SCENE_CACHE = 6;
-
-function cacheKey(url) {
-  if (!url) return url;
-  if (url.startsWith('data:')) return `data:${url.slice(0, 48)}:${url.length}`;
-  return url;
+export function invalidateBackgroundCache() {
+  if (scene) scene.canvas.width = 0;
+  scene = null;
 }
 
-function sceneKey(background, width, height, enableGlow) {
-  const id = background?.id || background?.customImageUrl?.slice(0, 32) || 'default';
-  const grad = Array.isArray(background?.gradient) ? background.gradient.join('|') : '';
-  const glow = enableGlow && Array.isArray(background?.ambientGlow)
-    ? background.ambientGlow.map((g) => `${g.x},${g.y},${g.color},${g.radius}`).join('|')
-    : 'noglw';
-  const floor = background?.floorColor || '';
-  const custom = background?.customImageUrl ? cacheKey(background.customImageUrl) : '';
-  return `${id}::${width}x${height}::${grad}::${glow}::${floor}::${custom}`;
+export function releaseBackground() {
+  invalidateBackgroundCache();
+  if (image) image.onload = image.onerror = null;
+  image = null;
+  imageUrl = null;
 }
 
-function paintScene(ctx, background, width, height, enableGlow, imageReadyCb) {
-  // 1. Custom Image Background
-  if (background?.customImageUrl) {
-    const fallbackGrad = background.gradient ?? ['#2d1b4e', '#1a0a2e', '#0d0520'];
-    const grad = ctx.createLinearGradient(0, 0, 0, height);
-    fallbackGrad.forEach((color, i) => {
-      grad.addColorStop(i / (fallbackGrad.length - 1), color);
-    });
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    const key = cacheKey(background.customImageUrl);
-    const cached = _imageCache.get(key);
-    if (cached?.complete && cached.naturalWidth > 0) {
-      // Cover-fit custom image (no stretch)
-      const iw = cached.naturalWidth, ih = cached.naturalHeight;
-      const scale = Math.max(width / iw, height / ih);
-      const dw = iw * scale, dh = ih * scale;
-      ctx.drawImage(cached, (width - dw) / 2, (height - dh) / 2, dw, dh);
-    } else if (!cached) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = () => { try { imageReadyCb?.(); } catch {} };
-      img.onerror = () => _imageCache.delete(key);
-      img.src = background.customImageUrl;
-      _imageCache.set(key, img);
-      if (_imageCache.size > MAX_BG_CACHE) {
-        const oldest = _imageCache.keys().next().value;
-        _imageCache.delete(oldest);
-      }
-    } else if (cached && !cached.complete) {
-      // Still loading: hook onload once to invalidate scene cache
-      if (!cached._hooked) {
-        cached._hooked = true;
-        cached.addEventListener('load', () => { try { imageReadyCb?.(); } catch {} }, { once: true });
-      }
+function loadImage(url, invalidate) {
+  if (url !== imageUrl) {
+    releaseBackground();
+    imageUrl = url;
+    if (url) {
+      image = new Image();
+      image.decoding = 'async';
+      image.onload = image.onerror = () => {
+        invalidateBackgroundCache();
+        invalidate?.();
+      };
+      image.src = url;
     }
+  }
+  return image;
+}
+
+export function backgroundStatus(background) {
+  const url = background?.customImageUrl;
+  if (!url) return 'ready';
+  if (imageUrl !== url || !image?.complete) return 'loading';
+  return image.naturalWidth ? 'ready' : 'error';
+}
+
+function paintScene(ctx, background, width, height, enableGlow, source) {
+  if (source?.complete && source.naturalWidth > 0) {
+    const scale = Math.max(width / source.naturalWidth, height / source.naturalHeight);
+    const w = source.naturalWidth * scale, h = source.naturalHeight * scale;
+    ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
     return;
   }
 
@@ -107,47 +86,27 @@ function paintScene(ctx, background, width, height, enableGlow, imageReadyCb) {
   ctx.fillRect(0, 0, width, height);
 }
 
-/**
- * Draws the photographic studio backdrop. Uses a cached prerender when possible.
- * opts: { enableGlow?: boolean, onInvalidate?: () => void }
- * Backwards compatible: drawStudioBackground(ctx, bg, w, h)
- */
+
 export function drawStudioBackground(ctx, background, width, height, opts = {}) {
-  if (!ctx) return;
   const enableGlow = opts.enableGlow !== false;
-
-  // Custom images still loading can't be cached long-term; paint direct but cheap.
-  // Once loaded, onInvalidate clears the scene cache so next frame prerenders.
-  const key = sceneKey(background, width, height, enableGlow);
-  let cached = _sceneCache.get(key);
-  if (cached && cached.width === width && cached.height === height) {
-    ctx.drawImage(cached, 0, 0);
-    // If custom image just finished loading after cache creation, refresh once
+  if (opts.photo) {
+    if (backgroundStatus(background) !== 'ready') throw new Error('Studio background unavailable');
+    paintScene(ctx, background, width, height, enableGlow, background?.customImageUrl ? image : null);
     return;
   }
-
-  const off = document.createElement('canvas');
-  off.width = width;
-  off.height = height;
-  const octx = off.getContext('2d');
-  if (!octx) {
-    // Fallback: paint direct
-    paintScene(ctx, background, width, height, enableGlow, opts.onInvalidate);
-    return;
+  const source = loadImage(background?.customImageUrl, opts.onInvalidate);
+  // Reference identity is intentional. Two different JPEG data URLs can
+  // share both header and byte count, and hashing them every frame is costly.
+  if (scene?.background !== background || scene?.width !== width || scene?.height !== height ||
+      scene?.enableGlow !== enableGlow) {
+    invalidateBackgroundCache();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const layer = canvas.getContext('2d');
+    if (!layer) return paintScene(ctx, background, width, height, enableGlow, source);
+    paintScene(layer, background, width, height, enableGlow, source);
+    scene = { background, width, height, enableGlow, canvas };
   }
-  paintScene(octx, background, width, height, enableGlow, () => {
-    _sceneCache.delete(key);
-    try { opts.onInvalidate?.(); } catch {}
-  });
-  _sceneCache.set(key, off);
-  if (_sceneCache.size > MAX_SCENE_CACHE) {
-    const oldest = _sceneCache.keys().next().value;
-    _sceneCache.delete(oldest);
-  }
-  ctx.drawImage(off, 0, 0);
-}
-
-/** Clear cached scenes (e.g. on tier change or memory pressure). */
-export function invalidateBackgroundCache() {
-  _sceneCache.clear();
+  ctx.drawImage(scene.canvas, 0, 0);
 }

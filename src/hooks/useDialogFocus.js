@@ -1,17 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 export function useDialogFocus(open, onClose) {
   const ref = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
     const trigger = document.activeElement;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const controls = () => Array.from(dialog.querySelectorAll(
-      'button:not(:disabled), a[href], input:not(:disabled), select, textarea, [tabindex="0"]'
+      'button:not(:disabled), a[href], input:not(:disabled):not([tabindex="-1"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'
     )).filter(el => el.getClientRects().length);
     (controls()[0] || dialog).focus();
     const keydown = event => {

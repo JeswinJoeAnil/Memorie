@@ -1,9 +1,12 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Camera, Sparkles } from 'lucide-react';
-import { ASSETS, BACKGROUNDS, PRELOAD_IMAGE_URLS, customTemplates, filters, frames, stickers } from './constants/assets.js';
+import { ASSETS, BACKGROUNDS, customTemplates, filters, frames, stickers } from './constants/assets.js';
 import { getPreviewPhotos, getStripPhotos } from './utils/stripPhotos.js';
-import { loadDraft, saveDraft } from './utils/draftStorage.js';
+import { useBoothCamera } from './hooks/useBoothCamera.js';
+import { photoUrl, releasePhoto, rollUrls } from './utils/photoSources.js';
+import { Feature } from './components/Feature.jsx';
+import { clearDraft, loadDraft, saveDraft } from './utils/draftStorage.js';
 import { generateShuffleDecorations, triggerMagicFlashOnStrip } from './utils/shuffleDecorations.js';
 import { getFormattedTimestamp } from './utils/timestamp.js';
 import { AmbientLayers } from './components/AmbientLayers.jsx';
@@ -12,17 +15,13 @@ import { Hero } from './components/Hero.jsx';
 import { CameraBooth } from './components/CameraBooth.jsx';
 import { CameraEditor } from './components/CameraEditor.jsx';
 import { TemplateRail } from './components/TemplateRail.jsx';
-import { PhotoResult } from './components/PhotoResult.jsx';
-import { StripEditor } from './components/StripEditor.jsx';
-import { MemoryLab } from './components/MemoryLab.jsx';
 import { Footer } from './components/Footer.jsx';
 import { NotFound } from './components/NotFound.jsx';
 import { invitedRoomCode } from './utils/roomCode.js';
 
 const studioEnabled = import.meta.env.VITE_ENABLE_STUDIO !== 'false';
-const StudioMode = studioEnabled
-  ? lazy(() => import('./components/Studio/StudioMode.jsx').then(module => ({ default: module.StudioMode })))
-  : null;
+const loadStudio = studioEnabled ? () => import('./components/Studio/StudioMode.jsx') : null;
+const loadEditor = () => import('./components/EditorTools.js');
 
 function readPage() {
   const url = new URL(window.location.href);
@@ -35,7 +34,7 @@ export default function App() {
   const [mode, setMode] = useState(4);
   const [timer, setTimer] = useState(3);
   const [captured, setCaptured] = useState([]);
-  const [timestamp, setTimestamp] = useState(getFormattedTimestamp());
+  const [timestamp, setTimestamp] = useState(getFormattedTimestamp);
   const [fitSettings, setFitSettings] = useState({});
   const [photoScales, setPhotoScales] = useState({});
   const [activeFilter, setActiveFilter] = useState(filters[0]);
@@ -47,7 +46,6 @@ export default function App() {
 
   const [developing, setDeveloping] = useState(null);
   const [flashOn, setFlashOn] = useState(true);
-  const [isBoothOpen, setBoothOpen] = useState(false);
   const [resultImage, setResultImage] = useState(null);
   const [decorations, setDecorations] = useState([]);
   const [activeDecoId, setActiveDecoId] = useState(null);
@@ -66,19 +64,54 @@ export default function App() {
   const [gifMode, setGifMode] = useState(null);
   const [capturedAnimations, setCapturedAnimations] = useState({});
   const [currentPage, setCurrentPage] = useState(readPage);
-  const cameraOwner = useRef({ mounted: true, stream: null });
-  const [cameraStream, setCameraStream] = useState(null);
-  const [cameraError, setCameraError] = useState(null);
-  const [cameraRequested, setCameraRequested] = useState(false);
+  const [isStudioOpen, setStudioOpen] = useState(() => studioEnabled && Boolean(invitedRoomCode()));
+  const camera = useBoothCamera(currentPage === 'capture', isStudioOpen);
   const stripElementRef = useRef(null);
   const [storageWarning, setStorageWarning] = useState('');
   const restoredRef = useRef(false);
+  const [keepDraft, setKeepDraft] = useState(() => {
+    try { return localStorage.getItem('memorie-draft-disabled') !== 'true'; }
+    catch { return true; }
+  });
 
-  /* Restore full draft (photos + edits) from IndexedDB — big enough for dataURLs */
+  const changeDraft = useCallback(async event => {
+    const enabled = event.target.checked;
+    if (!enabled && captured.length && !window.confirm('Remove the saved draft from this device? Your open strip will stay here until you close or reload this page.')) return;
+    setKeepDraft(enabled);
+    try {
+      if (enabled) localStorage.removeItem('memorie-draft-disabled');
+      else localStorage.setItem('memorie-draft-disabled', 'true');
+    } catch { /* The choice still applies for this tab. */ }
+    if (!enabled) {
+      try { await clearDraft(); setStorageWarning(''); }
+      catch { setStorageWarning('The saved draft could not be removed. Check browser storage for this site.'); }
+    }
+  }, [captured.length]);
+
+  const [draftReady, setDraftReady] = useState(false);
+  const roll = useRef(new Set());
   useEffect(() => {
+    const next = rollUrls(captured, capturedAnimations);
+    for (const src of roll.current) if (!next.has(src)) releasePhoto(src);
+    roll.current = next;
+  }, [captured, capturedAnimations]);
+  useEffect(() => () => roll.current.forEach(releasePhoto), []);
+
+  /* Restore the existing on-device draft before accepting new shots. */
+  useEffect(() => {
+    // A failed deletion or a different tab may leave a draft behind. Never
+    // reopen a saved image when this device has opted out of persistence.
+    if (!keepDraft) {
+      restoredRef.current = true;
+      setDraftReady(true);
+      return;
+    }
     let live = true;
     loadDraft().then((d) => {
-      if (!live) return;
+      if (!live) {
+        d?.captured?.forEach(releasePhoto);
+        return;
+      }
       if (!d) {
         restoredRef.current = true;
         return;
@@ -115,7 +148,12 @@ export default function App() {
         restoredRef.current = true;
       }
     }).catch(() => {
-      if (live) setStorageWarning('Your saved draft could not be opened. Export this session before leaving.');
+      if (live) {
+        restoredRef.current = false;
+        setStorageWarning('Your saved draft could not be opened. Export this session before leaving.');
+      }
+    }).finally(() => {
+      if (live) setDraftReady(true);
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,7 +161,7 @@ export default function App() {
 
   /* Autosave draft (debounced) — skipped until restore finishes so reload never wipes */
   useEffect(() => {
-    if (!restoredRef.current) return;
+    if (!restoredRef.current || !keepDraft) return;
     let saved = false;
     const persist = () => {
       if (saved) return;
@@ -134,7 +172,8 @@ export default function App() {
         fitSettings, photoScales, stripBackground, accent, zoom, rotation, grain, lightLeak, vignette, doodleBrush,
       }).then(() => setStorageWarning('')).catch(() => setStorageWarning('Draft could not be saved. Check device storage or download your strip before leaving.'));
     };
-    const t = window.setTimeout(persist, 600);
+    // Remove discarded photos from the on-device draft promptly.
+    const t = window.setTimeout(persist, captured.length ? 350 : 0);
     const onVisibility = () => { if (document.hidden) persist(); };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', persist);
@@ -143,79 +182,19 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', persist);
     };
-  }, [captured, mode, frame.id, activeFilter.id, timestamp, decorations, doodlePaths, fitSettings, photoScales, stripBackground, accent, zoom, rotation, grain, lightLeak, vignette, doodleBrush]);
+  }, [keepDraft, captured, mode, frame.id, activeFilter.id, timestamp, decorations, doodlePaths, fitSettings, photoScales, stripBackground, accent, zoom, rotation, grain, lightLeak, vignette, doodleBrush]);
 
-  /* Warn only during active shooting/export — not on ordinary edits */
+  /* An animated clip or an unsaved roll cannot be recovered from a draft. */
   useEffect(() => {
-    const onBeforeUnload = (e) => {
-      if (developing) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
+    if (!developing && !Object.keys(capturedAnimations).length &&
+        (!captured.length || (keepDraft && !storageWarning))) return;
+    const onBeforeUnload = e => {
+      e.preventDefault();
+      e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [developing]);
-
-  const requestCamera = useCallback(() => {
-    if (cameraRequested) return;
-    setCameraRequested(true);
-    setCameraError(null);
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera access is unavailable here. Open the booth over HTTPS or import photos.');
-      setCameraRequested(false);
-      return;
-    }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-      .then((stream) => {
-        if (!cameraOwner.current.mounted) {
-          stream.getTracks().forEach(track => track.stop());
-          return;
-        }
-        cameraOwner.current.stream = stream;
-        setCameraStream(stream);
-      })
-      .catch((err) => {
-        console.warn('Camera access error:', err.name, err.message);
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setCameraError('Camera permission denied. Please allow camera access and try again.');
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          setCameraError('No camera found. Please connect a camera and try again.');
-        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-          setCameraError('Camera is in use by another application. Please close other apps using the camera.');
-        } else {
-          setCameraError('Could not access camera. Please check your device settings.');
-        }
-        setCameraRequested(false); // Allow retry
-      });
-  }, [cameraRequested]);
-
-  /* Stream died (device unplugged / tracks ended) — allow retry */
-  const handleCameraExpired = useCallback(() => {
-    setCameraStream((prev) => {
-      try { prev?.getTracks().forEach((t) => t.stop()); } catch { /* noop */ }
-      return null;
-    });
-    setCameraRequested(false);
-    setCameraError('Camera disconnected. Please allow access again.');
-  }, []);
-
-  /* Stop camera on full app unmount only — never on booth page switch */
-  useEffect(() => {
-    const owner = cameraOwner.current;
-    owner.mounted = true;
-    return () => {
-      owner.mounted = false;
-      owner.stream?.getTracks().forEach(track => track.stop());
-    };
-  }, []);
-
-  useEffect(() => {
-    PRELOAD_IMAGE_URLS.forEach((url) => {
-      const img = new Image();
-      img.src = url;
-    });
-  }, []);
+  }, [developing, capturedAnimations, captured.length, keepDraft, storageWarning]);
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -228,10 +207,11 @@ export default function App() {
   }, [audioOn, trackIndex]);
 
   useEffect(() => {
-    const s = new Audio(ASSETS.shutter);
-    s.volume = 0.45;
-    shutterRef.current = s;
-  }, []);
+    if (!audioOn || shutterRef.current) return;
+    const sound = new Audio(ASSETS.shutter);
+    sound.volume = 0.45;
+    shutterRef.current = sound;
+  }, [audioOn]);
 
   const selectedFilter = useMemo(() => ({
     ...activeFilter,
@@ -278,21 +258,18 @@ export default function App() {
 
   const playShutter = useCallback(() => {
     if (!audioOn || !shutterRef.current) return;
-    const s = shutterRef.current.cloneNode();
-    s.volume = 0.45;
+    const s = shutterRef.current;
+    s.currentTime = 0;
     s.play().catch(() => { });
   }, [audioOn]);
 
   const onStartBooth = useCallback(() => {
-    setBoothOpen(true);
-    // Small delay lets the booth DOM render before scrolling; target the camera
-    // stage so mobile users land directly on the live viewfinder, not the
-    // strip-length buttons above it.
+    camera.request();
     requestAnimationFrame(() => {
       const target = document.querySelector('.camera-stage') || document.querySelector('#booth');
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
     });
-  }, []);
+  }, [camera.request]);
 
   const [shuffleUndo, setShuffleUndo] = useState(null);
 
@@ -331,6 +308,7 @@ export default function App() {
   const navigate = useCallback((page) => {
     const target = import.meta.env.BASE_URL + (page === 'editor' ? '?page=editor' : '');
     if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
+    if (page === 'editor') loadEditor().catch(() => {}); // overlap the existing exit transition
     setCurrentPage(page);
     window.scrollTo(0, 0);
   }, []);
@@ -357,8 +335,6 @@ export default function App() {
   const goToCapture = useCallback(() => navigate('capture'), [navigate]);
   const goToHome = goToCapture;
 
-  /* ─── Studio Mode state ─── */
-  const [isStudioOpen, setStudioOpen] = useState(() => studioEnabled && Boolean(invitedRoomCode()));
 
   const openStudio = useCallback(() => {
     setStudioOpen(true);
@@ -377,9 +353,16 @@ export default function App() {
     /* Push group photos into the captured state and transition to strip editor */
     const photoList = Array.isArray(photos) ? photos : [photos];
     const count = studioShotCount || photoList.length;
+    setFrame(prev => prev.type === 'custom' && prev.slots !== count ? frames[0] : prev);
+    // Each source already contains the whole room. Keep edge participants
+    // visible in portrait windows and discard transforms from the previous roll.
     setMode(count);
+    setFitSettings(Object.fromEntries(photoList.map((_, i) => [i, 'contain'])));
+    setPhotoScales({});
+    setZoom(1);
+    setRotation(0);
     setCapturedAnimations({});
-    setCaptured(photoList);
+    setCaptured(photoList.map(photo => photo instanceof Blob ? photoUrl(photo) : photo));
     setTimestamp(getFormattedTimestamp());
     closeStudio();
     navigate('editor');
@@ -399,10 +382,12 @@ export default function App() {
         onGoHome={goToHome}
         onStudioOpen={studioEnabled ? openStudio : undefined}
       />
-      {StudioMode && isStudioOpen && (
-        <Suspense fallback={<div className="studio-loading">Loading Studio…</div>}>
-          <StudioMode existingPhotoCount={captured.length} existingStream={cameraStream} isOpen={isStudioOpen} onClose={closeStudio} onCaptureComplete={handleStudioCapture} />
-        </Suspense>
+      {loadStudio && isStudioOpen && draftReady && (
+        <Feature label="Studio" load={loadStudio} onCancel={closeStudio}>
+          {({ StudioMode }) => (
+            <StudioMode existingPhotoCount={captured.length} existingStream={camera.stream} onStreamBorrowed={camera.handOff} isOpen={isStudioOpen} onClose={closeStudio} onCaptureComplete={handleStudioCapture} />
+          )}
+        </Feature>
       )}
       <audio
         ref={audioRef}
@@ -429,20 +414,22 @@ export default function App() {
             key="capture-page"
             initial={{ opacity: 0, x: -40 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -40 }}
+            exit={{ opacity: 0, x: -40, transition: { duration: 0.16 } }}
             transition={{ type: 'spring', stiffness: 80, damping: 18 }}
           >
             <Hero
               onStudioOpen={studioEnabled ? openStudio : undefined}
-              onStart={() => { requestCamera(); onStartBooth(); }}
+              onStart={onStartBooth}
               photos={previewPhotos}
               filter={selectedFilter}
               timestamp={timestamp}
             />
             <section id="booth" className="studio-grid">
               <CameraBooth
-                isOpen={isBoothOpen}
-                setOpen={setBoothOpen}
+                disabled={!draftReady || isStudioOpen}
+                keepDraft={keepDraft}
+                onDraftChange={changeDraft}
+                onComplete={goToEditor}
                 mode={mode}
                 setMode={handleModeChange}
                 timer={timer}
@@ -457,13 +444,9 @@ export default function App() {
                 mirrorOn={mirrorOn}
                 setMirrorOn={setMirrorOn}
                 onCapture={playShutter}
-                cameraStream={cameraStream}
-                onRequestCamera={requestCamera}
-                onCameraExpired={handleCameraExpired}
-                cameraError={cameraError}
+                camera={camera}
                 gifMode={gifMode}
                 setGifMode={setGifMode}
-                capturedAnimations={capturedAnimations}
                 setCapturedAnimations={setCapturedAnimations}
               />
               <CameraEditor
@@ -504,7 +487,7 @@ export default function App() {
         ) : (
           <div key="editor-page" className="editor-page">
             <header className="editor-page-header">
-              <button type="button" className="back-to-booth-btn" onClick={goToCapture}>
+              <button type="button" className="back-to-booth-btn" aria-label="Back to Booth" onClick={goToCapture}>
                 <ArrowLeft size={18} />
                 <span>Back to Booth</span>
               </button>
@@ -512,14 +495,14 @@ export default function App() {
                 <Sparkles size={16} />
                 <span>Edit & Download</span>
               </div>
-              <button type="button" className="retake-btn" onClick={goToCapture}>
+              <button type="button" className="retake-btn" aria-label="Retake" onClick={goToCapture}>
                 <Camera size={16} />
                 <span>Retake</span>
               </button>
             </header>
 
             <div className="editor-split">
-              {captured.length === 0 ? (
+              {!draftReady ? <p role="status">Opening draft…</p> : captured.length === 0 ? (
                 <div className="editor-empty" role="status" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 20px', background: 'rgba(255,255,255,.7)', borderRadius: 16 }}>
                   <h2 style={{ margin: '0 0 8px' }}>No photos yet</h2>
                   <p style={{ margin: '0 0 16px', color: '#655d56' }}>Capture photos or import images to start editing. We never fill your strip with sample photos.</p>
@@ -528,7 +511,8 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-              <>
+              <Feature label="the editor" load={loadEditor} onCancel={goToCapture}>
+                {({ PhotoResult, StripEditor, MemoryLab }) => <>
               <div id="strip-preview" className="editor-strip-col">
                 <div className="editor-strip-canvas">
                   {!stripComplete && (
@@ -537,6 +521,7 @@ export default function App() {
                     </p>
                   )}
                   <PhotoResult
+                    developing={developing}
                     frame={frame}
                     photos={stripPhotos}
                     filter={selectedFilter}
@@ -579,7 +564,7 @@ export default function App() {
                 </div>
 
                 <div className="editor-controls-card">
-                  <TemplateRail frame={frame} setFrame={setFrame} photos={previewPhotos} filter={selectedFilter} accent={accent} mode={mode} compact />
+                  <TemplateRail inEditor frame={frame} setFrame={setFrame} photos={previewPhotos} filter={selectedFilter} accent={accent} mode={mode} compact />
                 </div>
 
                 <div className="editor-controls-card">
@@ -642,7 +627,8 @@ export default function App() {
                   />
                 </div>
               </div>
-              </>
+                </>}
+              </Feature>
               )}
             </div>
 

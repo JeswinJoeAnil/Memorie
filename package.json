@@ -9,6 +9,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 8787",
     "serve": "node server.mjs",
     "test": "vitest run",
+    "test:e2e": "playwright test --project=chrome",
+    "bench": "node tests/bench.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -24,6 +26,7 @@
     "vite": "^7.1.10"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "autoprefixer": "^10.4.21",
     "jsdom": "^30.0.1",
     "postcss": "^8.5.6",

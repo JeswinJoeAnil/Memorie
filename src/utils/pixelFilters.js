@@ -1,64 +1,74 @@
 import { processPixels, drawOverlays } from './pixelGrade.js';
 
-// ─── Web Worker Async Execution (Zero UI Blocking) ───
-let filterWorker = null;
-let workerFailed = false;
-let msgId = 0;
-const pendingCallbacks = new Map();
+let worker;
+let failed = false;
+let pending;
+let idleTimer;
+let queue = Promise.resolve();
 
-function getFilterWorker() {
-  if (workerFailed) return null;
-  if (filterWorker) return filterWorker;
-  if (typeof window === 'undefined' || typeof Worker === 'undefined') return null;
-
-  try {
-    filterWorker = new Worker(new URL('./pixelFilters.worker.js', import.meta.url), { type: 'module' });
-    filterWorker.onmessage = (e) => {
-      const { id, data } = e.data;
-      const cb = pendingCallbacks.get(id);
-      if (cb) {
-        pendingCallbacks.delete(id);
-        cb(data);
-      }
-    };
-    filterWorker.onerror = (err) => {
-      console.warn('Pixel filter worker failed:', err?.message || err);
-      filterWorker.terminate();
-      for (const done of pendingCallbacks.values()) done(null);
-      pendingCallbacks.clear();
-      filterWorker = null;
-      workerFailed = true;
-    };
-  } catch {
-    workerFailed = true;
-    filterWorker = null;
-  }
-  return filterWorker;
+function stopWorker() {
+  clearTimeout(idleTimer);
+  worker?.terminate();
+  worker = null;
 }
 
-export async function applyPixelFilterAsync(ctx, pixel, width, height) {
-  if (!pixel) return;
-  const worker = getFilterWorker();
+function failWorker() {
+  failed = true;
+  stopWorker();
+  pending?.(null);
+}
 
+function getWorker() {
+  if (failed || typeof Worker === 'undefined') return null;
+  clearTimeout(idleTimer);
+  if (worker) return worker;
+  try {
+    worker = new Worker(new URL('./pixelFilters.worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = event => pending?.(event.data.data);
+    worker.onerror = worker.onmessageerror = failWorker;
+    return worker;
+  } catch {
+    failWorker();
+    return null;
+  }
+}
+
+async function filterPixels(ctx, pixel, width, height, signal) {
+  signal?.throwIfAborted?.();
+  const instance = getWorker();
   let image = ctx.getImageData(0, 0, width, height);
-  let buffer;
-  if (worker) {
-    const id = ++msgId;
-    buffer = await new Promise(resolve => {
-      pendingCallbacks.set(id, resolve);
+  if (instance) {
+    const buffer = await new Promise(resolve => {
+      const timer = setTimeout(failWorker, 15000);
+      pending = data => {
+        clearTimeout(timer);
+        pending = null;
+        if (worker) idleTimer = setTimeout(stopWorker, 30000);
+        resolve(data);
+      };
       try {
-        worker.postMessage({ id, data: image.data.buffer, pixel, width, height }, [image.data.buffer]);
+        instance.postMessage({ data: image.data.buffer, pixel, width, height }, [image.data.buffer]);
       } catch {
-        pendingCallbacks.delete(id);
-        resolve(null);
+        failWorker();
       }
     });
-  }
-  if (buffer) image = new ImageData(new Uint8ClampedArray(buffer), width, height);
-  else {
-    if (!image.data.length) image = ctx.getImageData(0, 0, width, height);
-    processPixels(image.data, pixel, width, height);
-  }
+    signal?.throwIfAborted?.();
+    if (buffer) image = new ImageData(new Uint8ClampedArray(buffer), width, height);
+    else {
+      // A failed worker can leave the transferred buffer detached.
+      if (!image.data.length) image = ctx.getImageData(0, 0, width, height);
+      processPixels(image.data, pixel, width, height);
+    }
+  } else processPixels(image.data, pixel, width, height);
   ctx.putImageData(image, 0, 0);
   drawOverlays(ctx, pixel, width, height);
+}
+
+export function applyPixelFilterAsync(ctx, pixel, width, height, signal) {
+  if (!pixel) return;
+  // Defer the readback until the single worker is free. Superseded slider
+  // changes exit before allocating or transferring another RGBA buffer.
+  const job = queue.then(() => filterPixels(ctx, pixel, width, height, signal));
+  queue = job.catch(() => {});
+  return job;
 }

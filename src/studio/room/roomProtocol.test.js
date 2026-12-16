@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateIncomingMessage, PROTOCOL_TYPES } from './roomProtocol.js';
+import { createInitialRoomState, createMember } from './roomState.js';
 
 const HOST = 'host-1';
 const GUEST = 'guest-1';
@@ -49,5 +50,36 @@ describe('validateIncomingMessage', () => {
   });
   it('allows minimal valid LEAVE without peerId (fromPeerId only)', () => {
     expect(validateIncomingMessage({ type: PROTOCOL_TYPES.LEAVE }, GUEST, HOST).valid).toBe(true);
+  });
+  it('allows local controls and rejects invalid camera framing or room ownership changes', () => {
+    const check = patch => validateIncomingMessage({
+      type: PROTOCOL_TYPES.PARTICIPANT_UPDATE, peerId: GUEST, patch,
+    }, GUEST, HOST).valid;
+    const transform = createInitialRoomState({ hostPeerId: HOST }).members[0].transform;
+    expect(check({ ready: true, mirror: false, flash: true, paused: false, transform })).toBe(true);
+    for (const patch of [null, { role: 'host' }, { peerId: HOST }, { joinedAt: 0 },
+      { paused: 'false' }, { transform: { ...transform, x: NaN } }, { transform: { ...transform, scale: -1 } }]) {
+      expect(check(patch)).toBe(false);
+    }
+  });
+  it('validates host identity, roster integrity and self-contained custom backgrounds', () => {
+    const state = createInitialRoomState({ hostPeerId: HOST });
+    const check = patch => validateIncomingMessage({
+      type: PROTOCOL_TYPES.ROOM_STATE_SYNC, roomState: { ...state, ...patch },
+    }, HOST, HOST).valid;
+    expect(check({ customBgUrl: 'data:image/jpeg;base64,AAAA' })).toBe(true);
+    expect(check({ customBgUrl: 'https://example.invalid/photo' })).toBe(false);
+    expect(check({ hostPeerId: GUEST })).toBe(false);
+    expect(check({ members: [null] })).toBe(false);
+    expect(check({ members: [...state.members, ...state.members] })).toBe(false);
+    expect(check({ members: [...state.members, ...[1, 2, 3, 4].map(i => createMember({ peerId: 'g' + i }))] })).toBe(false);
+    expect(check({ shots: Infinity })).toBe(false);
+  });
+  it('restricts capture and clock responses to the host', () => {
+    for (const type of [PROTOCOL_TYPES.CAPTURE_RELEASE, PROTOCOL_TYPES.CLOCK_REPLY]) {
+      expect(validateIncomingMessage({ type, timestamp: 1234 }, GUEST, HOST).valid).toBe(false);
+      expect(validateIncomingMessage({ type, timestamp: Infinity }, HOST, HOST).valid).toBe(false);
+      expect(validateIncomingMessage({ type, timestamp: 1234 }, HOST, HOST).valid).toBe(true);
+    }
   });
 });

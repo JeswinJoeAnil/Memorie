@@ -1,7 +1,7 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { memo, useCallback, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { asset } from '../constants/assets.js';
-import { DecoHandles } from './DecoHandles.jsx';
+import { DecoHandles, resizedScale } from './DecoHandles.jsx';
 
 function DecoImage({ name }) {
   const src = asset(name);
@@ -9,13 +9,14 @@ function DecoImage({ name }) {
   return <img src={src} alt="" onError={(e) => { e.target.style.display = 'none'; }} style={{ width: name.startsWith('premium_') ? 48 : 100, display: 'block', pointerEvents: 'none' }} draggable="false" />;
 }
 
-export function DraggableDeco({ deco, setDecorations, isActive, onPointerDown }) {
+export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations, isActive, setActiveDecoId }) {
   const elementRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const drag = useRef(null);
+  const onPointerDown = () => setActiveDecoId(deco.id);
 
   const handlePointerDown = e => {
-    if (e.button !== 0 || e.target.closest('.deco-handle, .deco-corner')) return;
+    if (drag.current || e.button !== 0 || e.target.closest('.deco-handle, .deco-corner')) return;
     const parent = e.currentTarget.closest('.decorations-layer').getBoundingClientRect();
     if (!parent.width || !parent.height) return;
     onPointerDown(e);
@@ -58,10 +59,10 @@ export function DraggableDeco({ deco, setDecorations, isActive, onPointerDown })
       setDecorations(prev => prev.filter(d => d.id !== deco.id));
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault();
-      setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, scaleX: (d.scaleX || 1) * 1.1, scaleY: (d.scaleY || 1) * 1.1 } : d));
+      setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, scaleX: resizedScale(d.scaleX, 1.1), scaleY: resizedScale(d.scaleY, 1.1) } : d));
     } else if (e.key === '-' || e.key === '_') {
       e.preventDefault();
-      setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, scaleX: Math.max(0.2, (d.scaleX || 1) * 0.9), scaleY: Math.max(0.2, (d.scaleY || 1) * 0.9) } : d));
+      setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, scaleX: resizedScale(d.scaleX, 0.9), scaleY: resizedScale(d.scaleY, 0.9) } : d));
     } else if (e.key === '[') {
       e.preventDefault();
       setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, rotation: (d.rotation || 0) - 15 } : d));
@@ -123,12 +124,13 @@ export function DraggableDeco({ deco, setDecorations, isActive, onPointerDown })
       className={className}
       ref={elementRef}
       data-deco-id={deco.id}
+      data-sticker-shadow={deco.showBg !== false}
       tabIndex={0}
       role="group"
       aria-label={ariaLabel}
       aria-roledescription="draggable decoration"
       onFocus={onPointerDown}
-        onKeyDown={handleKeyDown}
+      onKeyDown={handleKeyDown}
       onPointerMove={handlePointerMove}
       onLostPointerCapture={handleDragEnd}
       style={{ ...style, ...bgStyle, color: deco.showBg !== false ? '#fff' : 'inherit' }}
@@ -140,5 +142,5 @@ export function DraggableDeco({ deco, setDecorations, isActive, onPointerDown })
       {isActive && <DecoHandles deco={deco} setDecorations={setDecorations} elementRef={elementRef} />}
     </motion.div>
   );
-}
+});
 

@@ -10,15 +10,14 @@ import {
   Image as ImageIcon,
   RefreshCcw,
   Sliders,
-  Sparkles,
   Upload,
   Users,
 } from 'lucide-react';
-import { StudioCompositor } from '../../studio/compositor/StudioCompositor.js';
+import { cameraReady } from '../../studio/compositor/StudioCompositor.js';
 import { segmentationManager } from '../../studio/segmentation/segmentationManager.js';
-import { invalidateBackgroundCache } from '../../studio/compositor/backgroundRenderer.js';
-import { getTierConfig } from '../../studio/performance/deviceTier.js';
-import { PerfMonitor } from '../../studio/performance/perfMonitor.js';
+import { backgroundStatus } from '../../studio/compositor/backgroundRenderer.js';
+import { useStudioRenderer } from '../../studio/performance/useStudioRenderer.js';
+import { encodeStudioBackground } from '../../studio/capture/encodeStudioPhoto.js';
 import { STUDIO_BACKGROUNDS } from '../../constants/studioAssets.js';
 import { activeMembers, sortMembersByJoinOrder } from '../../studio/room/roomState.js';
 import {
@@ -46,6 +45,13 @@ const RESOLUTION_OPTIONS = [
 const POSES = ['Look at each other', 'Swap expressions', 'Pose for an album cover', 'Give your biggest smile'];
 const SHOW_DEBUG = import.meta.env.DEV;
 
+// Stable refs avoid restarting playback on every room update.
+const StudioVideo = memo(function StudioVideo({ peerId, stream, attach }) {
+  const ref = useRef(null);
+  useEffect(() => attach(peerId, stream, ref.current), [peerId, stream, attach]);
+  return <video ref={ref} style={{ width: 320, height: 240 }} autoPlay playsInline muted disablePictureInPicture />;
+});
+
 function StudioRoomComponent({
   isHost,
   roomCode,
@@ -54,14 +60,12 @@ function StudioRoomComponent({
   selfPeerId,
   participants,
   localStream,
-  displayName,
   broadcast,
   onData,
   onLeave,
   onCaptureComplete,
   updateSelfParticipant,
   updateHostSettings,
-  getStreamForPeer,
 }) {
   const [localCustomBgUrl, setLocalCustomBgUrl] = useState(null);
   const [countdown, setCountdown] = useState(null);
@@ -73,15 +77,14 @@ function StudioRoomComponent({
   const [shooting, setShooting] = useState(false);
   const [shotIndex, setShotIndex] = useState(null);
   const [streamTick, setStreamTick] = useState(0);
-  const [perfTier, setPerfTier] = useState(() => segmentationManager.getTier());
-  const [perfSnap, setPerfSnap] = useState({ fps: 60, avgSegMs: 0, avgRenderMs: 0 });
-
   const compositorCanvasRef = useRef(null);
-  const compositorEngineRef = useRef(null);
   const videoElementsRef = useRef(new Map());
   const fileInputRef = useRef(null);
-  const animFrameRef = useRef(null);
-  const sceneParticipantsRef = useRef([]);
+  const captureRef = useRef(null);
+  const flashTimer = useRef(null);
+  const uploadRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [decodeBlocked, setDecodeBlocked] = useState(false);
   const pendingPosition = useRef(null);
   const lastPositionSent = useRef(0);
   const dragRef = useRef(null);
@@ -122,145 +125,59 @@ function StudioRoomComponent({
       mirror: m.mirror,
       flash: m.flash,
       transform: m.transform,
+      paused: m.peerId === selfPeerId ? paused : !!m.paused,
       mediaState: m.mediaState,
       connectionState: m.connectionState,
       joinedAt: m.joinedAt,
       isSelf: m.peerId === selfPeerId,
     }));
-  }, [sortedMembers, selfPeerId, streamTick]);
+  }, [sortedMembers, selfPeerId, streamTick, paused]);
 
-  useEffect(() => {
-    sceneParticipantsRef.current = sceneParticipants;
-  }, [sceneParticipants]);
+  const activeBackground = useMemo(() => customBgUrl
+    ? { customImageUrl: customBgUrl } : background, [customBgUrl, background]);
+
+  const { engineRef: compositorEngineRef, sceneRef: sceneParticipantsRef,
+    perfSnap, perfTier, selectTier, modelState, retryCutouts } = useStudioRenderer({
+    canvas: compositorCanvasRef, background: activeBackground, split, sceneParticipants, showDebug, setError,
+  });
+
+  const resumeDecoding = useCallback(() => {
+    setDecodeBlocked(false);
+    for (const video of videoElementsRef.current.values()) {
+      if (video.paused) video.play().catch(() => setDecodeBlocked(true));
+    }
+  }, []);
 
   useEffect(() => {
     isCancelledRef.current = false;
-    segmentationManager.init();
+    const visibility = () => {
+      if (document.hidden) captureRef.current?.abort();
+      else resumeDecoding();
+    };
+    document.addEventListener('visibilitychange', visibility);
     return () => {
       isCancelledRef.current = true;
+      document.removeEventListener('visibilitychange', visibility);
+      captureRef.current?.abort();
+      clearTimeout(flashTimer.current);
+      uploadRef.current?.abort();
     };
-  }, []);
+  }, [resumeDecoding]);
 
-  // Re-attach tick only when a video actually starts playing; slow poll as fallback.
-  // Previously re-rendered every 2s even when idle — wasted React work per frame window.
-  useEffect(() => {
-    const id = setInterval(() => setStreamTick((t) => t + 1), 5000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Adaptive tier → compositor size + quality flags. Runs once + on auto-degrade.
-  useEffect(() => {
-    const cfg = getTierConfig(perfTier);
-    segmentationManager.setTier(perfTier);
-    const engine = compositorEngineRef.current;
-    if (engine) {
-      engine.setCompositeSize(cfg.compositeWidth, cfg.compositeHeight);
-      engine.setQualityFlags({ enableGlow: cfg.enableGlow, enableShadows: cfg.enableShadows });
-    }
-    invalidateBackgroundCache();
-  }, [perfTier]);
-
-  useEffect(() => {
-    if (!compositorEngineRef.current) {
-      compositorEngineRef.current = new StudioCompositor(compositorCanvasRef.current);
-      const cfg = getTierConfig(segmentationManager.getTier());
-      compositorEngineRef.current.setCompositeSize(cfg.compositeWidth, cfg.compositeHeight);
-      compositorEngineRef.current.setQualityFlags({ enableGlow: cfg.enableGlow, enableShadows: cfg.enableShadows });
-      setPerfTier(segmentationManager.getTier());
-    } else {
-      compositorEngineRef.current.setCanvas(compositorCanvasRef.current);
-    }
-  }, []);
-
-  // Single requestAnimationFrame loop for the studio scene
-  // Pauses when the tab is hidden to prevent wasted CPU/GPU cycles.
-  // Includes perf monitor + sustained-low-fps auto-degrade (high → balanced → performance).
-  useEffect(() => {
-    const activeBg = customBgUrl
-      ? { solidColor: '#000', customImageUrl: customBgUrl }
-      : background;
-
-    let isVisible = !document.hidden;
-    const monitor = new PerfMonitor({
-      onDegrade: () => {
-        setPerfTier((prev) => {
-          const next = prev === 'high' ? 'balanced' : prev === 'balanced' ? 'performance' : prev;
-          return next;
-        });
-      },
-    });
-    let snapTimer = 0;
-
-    const renderLoop = () => {
-      if (compositorEngineRef.current && isVisible) {
-        const t0 = performance.now();
-        monitor.beginFrame(t0);
-        compositorEngineRef.current.renderFrame({
-          background: activeBg,
-          split,
-          sceneParticipants: sceneParticipantsRef.current,
-        });
-        const t1 = performance.now();
-        monitor.endFrame(t1, t0);
-        // Refresh debug HUD ~2x/sec without re-rendering every frame
-        if (t1 - snapTimer > 500) {
-          snapTimer = t1;
-          const seg = segmentationManager.getStats();
-          const m = monitor.snapshot();
-          setPerfSnap({ ...m, avgSegMs: seg.avgSegMs, backend: seg.backend });
-        }
-      }
-      animFrameRef.current = requestAnimationFrame(renderLoop);
-    };
-
-    const handleVisibility = () => {
-      isVisible = !document.hidden;
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    renderLoop();
+  const attachVideo = useCallback((peerId, stream, el) => {
+    const map = videoElementsRef.current;
+    map.set(peerId, el);
+    el.srcObject = stream;
+    let attached = true;
+    el.play().catch(() => { if (attached) setDecodeBlocked(true); });
+    setStreamTick(t => t + 1);
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-        animFrameRef.current = null;
-      }
+      attached = false;
+      el.srcObject = null;
+      if (map.get(peerId) === el) map.delete(peerId);
+      segmentationManager.removeParticipant(peerId);
+      if (!isCancelledRef.current) setStreamTick(t => t + 1);
     };
-  }, [background, customBgUrl, split]);
-
-  // Clean up detached participant videos
-  useEffect(() => {
-    const activePeerIds = new Set(sortedMembers.map((m) => m.peerId));
-    videoElementsRef.current.forEach((video, peerId) => {
-      if (!activePeerIds.has(peerId)) {
-        if (video) video.srcObject = null;
-        videoElementsRef.current.delete(peerId);
-        segmentationManager.removeParticipant(peerId);
-      }
-    });
-  }, [sortedMembers]);
-
-  const attachVideoRef = useCallback((peerId, stream) => (el) => {
-    if (!el) return;
-    videoElementsRef.current.set(peerId, el);
-    if (stream && el.srcObject !== stream) {
-      el.srcObject = stream;
-    }
-    if (el.paused) el.play().catch(() => {});
-    // Decode-efficient hidden videos: low-res render, no audio
-    try {
-      el.preload = 'auto';
-      if ('disablePictureInPicture' in el) el.disablePictureInPicture = true;
-    } catch {}
-    // Bump scene tick exactly when pixels arrive instead of polling
-    if (!el._studioTickHooked) {
-      el._studioTickHooked = true;
-      el.addEventListener('playing', () => setStreamTick((t) => t + 1), { once: false });
-    }
-
-    sceneParticipantsRef.current = sceneParticipantsRef.current.map((p) =>
-      p.peerId === peerId ? { ...p, video: el } : p
-    );
   }, []);
 
   const allVideoSources = useMemo(() => {
@@ -294,6 +211,9 @@ function StudioRoomComponent({
 
   const handleBackgroundChange = useCallback(
     (bg) => {
+      uploadRef.current?.abort();
+      setUploading(false);
+      setError('');
       setLocalCustomBgUrl(null);
       setShowBgPicker(false);
       if (isHost) {
@@ -303,7 +223,7 @@ function StudioRoomComponent({
     [isHost, updateHostSettings]
   );
 
-  const handleCustomImageUpload = (e) => {
+  const handleCustomImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file || !isHost) return;
 
@@ -323,49 +243,50 @@ function StudioRoomComponent({
       return;
     }
 
-    // Local rasterization pipeline: File → Image → Canvas resize → JPEG compress → data URL
-    const MAX_WIDTH = 1920;
-    const MAX_HEIGHT = 1080;
-
+    uploadRef.current?.abort();
+    const controller = new AbortController();
+    uploadRef.current = controller;
+    setUploading(true);
+    e.target.value = '';
     const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-
-      // Calculate scaled dimensions maintaining aspect ratio
-      let { naturalWidth: w, naturalHeight: h } = img;
-      if (w > MAX_WIDTH || h > MAX_HEIGHT) {
-        const scale = Math.min(MAX_WIDTH / w, MAX_HEIGHT / h);
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-      }
-
-      // Rasterize onto canvas and compress as JPEG
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
+    const canvas = document.createElement('canvas');
+    try {
+      const img = new Image();
+      img.src = objectUrl;
+      await img.decode();
+      if (controller.signal.aborted) return;
+      const { naturalWidth: w, naturalHeight: h } = img;
+      if (!w || !h || w * h > 64000000) throw new Error('Image too large');
+      const scale = Math.min(1, 1920 / w, 1080 / h);
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
       const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(img, 0, 0, w, h);
-
-      let compressedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
-      while (compressedDataUrl.length > 250 * 1024) {
+      if (!ctx) throw new Error('Background canvas unavailable');
+      // The shared room protocol caps custom backdrops at 250 KiB. Always
+      // resize from the original pixels, with a bounded number of attempts.
+      for (let attempt = 0; attempt < 10; attempt++) {
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const url = await encodeStudioBackground(canvas, attempt === 0 ? 0.84 : 0.82);
+        if (controller.signal.aborted) return;
+        if (url.length <= 250 * 1024) {
+          setError('');
+          setLocalCustomBgUrl(url);
+          setShowBgPicker(false);
+          updateHostSettings({ customBgUrl: url, backgroundId: null });
+          return;
+        }
         canvas.width = Math.max(1, Math.floor(canvas.width * 0.75));
         canvas.height = Math.max(1, Math.floor(canvas.height * 0.75));
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
       }
-      setError('');
-
-      setLocalCustomBgUrl(compressedDataUrl);
-      setShowBgPicker(false);
-      updateHostSettings({ customBgUrl: compressedDataUrl, backgroundId: null });
-    };
-    img.onerror = () => {
+      throw new Error('Background too large to share');
+    } catch {
+      if (!controller.signal.aborted) setError('This image could not be opened. Try a smaller background.');
+    } finally {
       URL.revokeObjectURL(objectUrl);
-      setError('This image could not be opened. Try another background.');
-    };
-    img.src = objectUrl;
+      canvas.width = 0;
+      if (!controller.signal.aborted) setUploading(false);
+    }
   };
 
   const toggleMirror = useCallback(() => {
@@ -380,7 +301,10 @@ function StudioRoomComponent({
   const handlePointerDown = useCallback(
     (e) => {
       if (!selfMember?.transform) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       dragRef.current = {
+        pointerId: e.pointerId, width: rect.width, height: rect.height,
         startX: e.clientX,
         startY: e.clientY,
         originX: selfMember.transform.x,
@@ -392,10 +316,8 @@ function StudioRoomComponent({
 
   const handlePointerMove = useCallback(
     (e) => {
-      if (!dragRef.current || !selfMember?.transform) return;
-      const canvas = compositorCanvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
+      if (!dragRef.current || e.pointerId !== dragRef.current.pointerId || !selfMember?.transform) return;
+      const rect = dragRef.current;
       const dx = (e.clientX - dragRef.current.startX) / rect.width;
       const dy = (e.clientY - dragRef.current.startY) / rect.height;
 
@@ -423,21 +345,22 @@ function StudioRoomComponent({
   useEffect(() => {
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
   }, [handlePointerMove, handlePointerUp]);
 
   // Synchronized multi-shot capture execution
   const runCapture = useCallback(
     async (totalShots, timerSec, captureTimestamps) => {
-      if (shooting) return;
+      if (captureRef.current || document.hidden) return;
+      const controller = new AbortController();
+      captureRef.current = controller;
+      setShowQualityControls(false);
       setShooting(true);
-
-      const activeBg = customBgUrl
-        ? { solidColor: '#000', customImageUrl: customBgUrl }
-        : background;
 
       setError('');
       try {
@@ -447,22 +370,23 @@ function StudioRoomComponent({
           captureTimestamps,
           compositorEngine: compositorEngineRef.current,
           split,
-          background: activeBg,
+          background: activeBackground,
           getSceneParticipants: () => sceneParticipantsRef.current,
           onCountdown: setCountdown,
           onFlash: () => {
             if (flashOn) {
               setFlashFire(true);
-              setTimeout(() => setFlashFire(false), 450);
+              clearTimeout(flashTimer.current);
+              flashTimer.current = setTimeout(() => setFlashFire(false), 450);
             }
           },
           onShotIndex: setShotIndex,
-          isCancelled: () => isCancelledRef.current,
+          signal: controller.signal,
         });
 
         if (!isCancelledRef.current) {
           if (captured.length !== totalShots) throw new Error('Incomplete capture');
-          onCaptureComplete(captured, totalShots);
+          await onCaptureComplete(captured, totalShots);
         }
       } catch {
         if (!isCancelledRef.current) {
@@ -470,12 +394,11 @@ function StudioRoomComponent({
           if (isHost) updateHostSettings({ capturePhase: 'idle' });
         }
       } finally {
-        setShooting(false);
-        setCountdown(null);
-        setShotIndex(null);
+        captureRef.current = null;
+        if (!isCancelledRef.current) setShooting(false);
       }
     },
-    [shooting, customBgUrl, background, flashOn, isHost, split, onCaptureComplete, updateHostSettings]
+    [activeBackground, flashOn, isHost, split, onCaptureComplete, updateHostSettings]
   );
 
   useEffect(() => {
@@ -490,7 +413,8 @@ function StudioRoomComponent({
 
       if (data.type === PROTOCOL_TYPES.FLASH_FIRE && flashOn) {
         setFlashFire(true);
-        setTimeout(() => setFlashFire(false), 450);
+        clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlashFire(false), 450);
       }
     });
 
@@ -498,15 +422,19 @@ function StudioRoomComponent({
   }, [onData, runCapture, flashOn]);
 
   const handleShutter = useCallback(() => {
-    if (!isHost || shooting) return;
+    if (!isHost || shooting || captureRef.current || document.hidden || uploading) return;
 
     const scene = sceneParticipantsRef.current;
-    if (!scene.length || scene.some(p => !p.video || p.video.readyState < 2)) {
+    if (!scene.length || scene.some(p => !cameraReady(p))) {
       setError('Waiting for camera video. Try again when everyone appears in the preview.');
       return;
     }
+    if (!split && backgroundStatus(activeBackground) !== 'ready') {
+      setError('Wait for the background to appear or choose another one.');
+      return;
+    }
     if (!split && scene.some(p => segmentationManager.getStatus(p.peerId) !== 'ready')) {
-      setError('The cutouts are warming up. Switch to Split frame to shoot with full camera views.');
+      setError('Make sure everyone is visible or switch to Split frame to use the full camera views.');
       return;
     }
     setShowBgPicker(false);
@@ -526,7 +454,7 @@ function StudioRoomComponent({
 
 
     runCapture(totalShots, timerSec, captureTimestamps);
-  }, [isHost, shooting, timer, shotCount, broadcast, flashOn, runCapture, updateHostSettings, split]);
+  }, [isHost, shooting, timer, shotCount, broadcast, activeBackground, uploading, runCapture, updateHostSettings, split]);
 
   const cycleTimer = useCallback(() => {
     if (!isHost || shooting) return;
@@ -571,14 +499,7 @@ function StudioRoomComponent({
         aria-hidden="true"
       >
         {allVideoSources.map(({ peerId, stream }) => (
-          <video
-            key={peerId}
-            ref={attachVideoRef(peerId, stream)}
-            style={{ width: '320px', height: '240px' }}
-            autoPlay
-            playsInline
-            muted
-          />
+          <StudioVideo key={peerId} peerId={peerId} stream={stream} attach={attachVideo} />
         ))}
       </div>
 
@@ -617,6 +538,17 @@ function StudioRoomComponent({
       </div>
 
       {(error || connectionError) && <p className="studio-session-error" role="alert">{error || connectionError}</p>}
+      {decodeBlocked && <button className="studio-copy-btn studio-video-resume" onClick={resumeDecoding}>Resume video playback</button>}
+      {!split && modelState !== 'ready' && (
+        <div role="status" className="studio-seg-status studio-seg-unavailable">
+          {modelState === 'loading' ? 'Preparing cutouts…' : (
+            <>
+              <span>Cutouts unavailable. {isHost ? 'Try Split frame.' : 'The host can switch to Split frame.'}</span>
+              <button type="button" className="studio-copy-btn" onClick={retryCutouts}>Retry</button>
+            </>
+          )}
+        </div>
+      )}
       {/* Development Diagnostics */}
       {showDebug && SHOW_DEBUG && (
         <div
@@ -682,8 +614,8 @@ function StudioRoomComponent({
           }}
           tabIndex={0}
           role="img"
-          aria-label="Studio stage — drag or use arrow keys to reposition"
-          style={{ touchAction: 'none', cursor: 'grab' }}
+          aria-label={split ? 'Studio split frame' : 'Studio stage — drag or use arrow keys to reposition'}
+          style={split ? undefined : { touchAction: 'none', cursor: 'grab' }}
         />
 
         <div className="studio-framing-guide">
@@ -726,12 +658,15 @@ function StudioRoomComponent({
         <button className="studio-bg-btn" aria-pressed={paused} onClick={() => {
           localStream?.getVideoTracks().forEach(track => { track.enabled = paused; });
           setPaused(!paused);
+          updateSelfParticipant({ paused: !paused });
+          setError('');
         }}>{paused ? 'Resume camera' : 'Pause camera'}</button>
 
         {isHost && <button className="studio-opt-btn studio-bg-btn" disabled={shooting} onClick={() => updateHostSettings({layout: split ? 'set' : 'windows'})}>{split ? 'Split frame' : 'Shared set'} · Switch</button>}
         {isHost && sortedMembers.length > 1 && <span className="studio-ready-count">{sortedMembers.filter(m => m.ready && m.peerId !== selfPeerId).length}/{sortedMembers.length - 1} guests ready</span>}
         <motion.button
           type="button"
+          disabled={shooting}
           className={`studio-bg-btn studio-opt-btn ${showQualityControls ? 'opt-active' : ''}`}
           onClick={() => {
             setShowQualityControls(!showQualityControls);
@@ -750,7 +685,7 @@ function StudioRoomComponent({
             onClick={handleShutter}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            disabled={shooting || countdown !== null}
+            disabled={shooting || uploading || countdown !== null}
             aria-label="Take Photo"
           >
             <Camera size={24} />
@@ -819,7 +754,7 @@ function StudioRoomComponent({
                 className="studio-upload-btn"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload size={13} /> Upload Custom
+                <Upload size={13} /> {uploading ? 'Preparing…' : 'Upload Custom'}
               </button>
             </div>
             <div className="studio-bg-picker-grid">
@@ -947,7 +882,7 @@ function StudioRoomComponent({
                   key={opt.id}
                   type="button"
                   className={`studio-resolution-item ${perfTier === opt.id ? 'active' : ''}`}
-                  onClick={() => setPerfTier(opt.id)}
+                  onClick={() => selectTier(opt.id)}
                 >
                   <div className="studio-res-info">
                     <span className="studio-res-title">{opt.label}</span>

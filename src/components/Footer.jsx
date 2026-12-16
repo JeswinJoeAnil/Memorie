@@ -1,8 +1,10 @@
 import React, { memo, useState, useCallback } from 'react';
+import { useNearViewport } from '../hooks/useNearViewport.js';
 import leftSticker from '../../assets/stickers/sticker2_34.png';
 import rightSticker from '../../assets/stickers/stickers3_35.png';
 
 function FooterComponent() {
+  const [ref, near] = useNearViewport();
   const [email, setEmail] = useState('');
   const [submitStatus, setSubmitStatus] = useState('');
 
@@ -27,9 +29,11 @@ function FooterComponent() {
   }, [email]);
 
   return (
-    <footer className="site-footer">
-      <img src={leftSticker} alt="" className="f-sticker corner-l" aria-hidden="true" onError={(e) => { e.target.style.display = 'none'; }} />
-      <img src={rightSticker} alt="" className="f-sticker corner-r" aria-hidden="true" onError={(e) => { e.target.style.display = 'none'; }} />
+    <footer ref={ref} className="site-footer">
+      {near && <>
+      <img loading="lazy" decoding="async" src={leftSticker} alt="" className="f-sticker corner-l" aria-hidden="true" onError={(e) => { e.target.style.display = 'none'; }} />
+      <img loading="lazy" decoding="async" src={rightSticker} alt="" className="f-sticker corner-r" aria-hidden="true" onError={(e) => { e.target.style.display = 'none'; }} />
+      </>}
 
       <div className="footer-marquee" aria-hidden="true">
         <div className="marquee-content">

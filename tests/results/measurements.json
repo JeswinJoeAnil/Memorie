@@ -1,0 +1,2563 @@
+{
+  "date": "2026-12-16",
+  "baseline": "e4fc18e with existing user edits",
+  "load": {
+    "native": {
+      "original": {
+        "version": "158.0.8127.108",
+        "cpu": "AMD Ryzen 7 6800H with Radeon Graphics         ",
+        "os": [
+          "win32",
+          "10.0.26300"
+        ],
+        "rate": "1",
+        "samples": [
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 95,
+              "longTasks": 1,
+              "lcp": 2172,
+              "startControl": 270.6,
+              "fcp": 1972,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 151.248,
+              "heap": 4863836
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 608,
+              "startControl": 158.7,
+              "fcp": 364,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 167.125,
+              "heap": 4924856
+            },
+            "flow": {
+              "acquire": 11.4,
+              "firstFrame": 68.6,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 27.463,
+              "frameMedian": 30.3,
+              "frame95": 127.4,
+              "dropped": 0,
+              "missedCallbacks": 3,
+              "shot": 101.9,
+              "editor": 1079.1,
+              "liveInEditor": 1,
+              "switch": 150.8,
+              "export": 300.2,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8325340,
+              "afterClear": 6466656
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 89,
+              "longTasks": 2,
+              "lcp": 760,
+              "startControl": 163.9,
+              "fcp": 484,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 198.877,
+              "heap": 4908108
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 608,
+              "startControl": 157.7,
+              "fcp": 352,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 181.846,
+              "heap": 4924644
+            },
+            "flow": {
+              "acquire": 9.1,
+              "firstFrame": 25.4,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.506,
+              "frameMedian": 30.4,
+              "frame95": 72.9,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 83.8,
+              "editor": 1069.7,
+              "liveInEditor": 1,
+              "switch": 40.5,
+              "export": 208.3,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8476840,
+              "afterClear": 6443452
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 88,
+              "longTasks": 2,
+              "lcp": 748,
+              "startControl": 153.1,
+              "fcp": 468,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 186.26,
+              "heap": 4906500
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 592,
+              "startControl": 141.2,
+              "fcp": 316,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 160.368,
+              "heap": 4926200
+            },
+            "flow": {
+              "acquire": 13.1,
+              "firstFrame": 42.9,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.959,
+              "frameMedian": 30.4,
+              "frame95": 56.7,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 104.4,
+              "editor": 1062.5,
+              "liveInEditor": 1,
+              "switch": 40.9,
+              "export": 193.5,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8237792,
+              "afterClear": 6458140
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 76,
+              "longTasks": 1,
+              "lcp": 724,
+              "startControl": 151.4,
+              "fcp": 460,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 176.939,
+              "heap": 4908196
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 592,
+              "startControl": 150.4,
+              "fcp": 336,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 164.803,
+              "heap": 4920956
+            },
+            "flow": {
+              "acquire": 11.2,
+              "firstFrame": 34.1,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.725,
+              "frameMedian": 30.5,
+              "frame95": 60.6,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 87.5,
+              "editor": 1065.2,
+              "liveInEditor": 1,
+              "switch": 46.6,
+              "export": 200.4,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8243268,
+              "afterClear": 6472908
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 71,
+              "longTasks": 1,
+              "lcp": 716,
+              "startControl": 141.4,
+              "fcp": 444,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 185.099,
+              "heap": 4914416
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 604,
+              "startControl": 157.2,
+              "fcp": 344,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 169.683,
+              "heap": 4927400
+            },
+            "flow": {
+              "acquire": 11.7,
+              "firstFrame": 33.2,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.729,
+              "frameMedian": 30.5,
+              "frame95": 60.7,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 82.9,
+              "editor": 1065.4,
+              "liveInEditor": 1,
+              "switch": 19.3,
+              "export": 221.9,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8488620,
+              "afterClear": 6470884
+            }
+          }
+        ]
+      },
+      "optimized": {
+        "version": "158.0.8127.108",
+        "cpu": "AMD Ryzen 7 6800H with Radeon Graphics         ",
+        "os": [
+          "win32",
+          "10.0.26300"
+        ],
+        "rate": "1",
+        "samples": [
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 2120,
+              "startControl": 312.6,
+              "fcp": 1892,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 154.7,
+              "heap": 4764816
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 604,
+              "startControl": 161.2,
+              "fcp": 300,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 181.52,
+              "heap": 4757112
+            },
+            "flow": {
+              "acquire": 10.5,
+              "firstFrame": 152.4,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 26.008,
+              "frameMedian": 30.2,
+              "frame95": 133.5,
+              "dropped": 1,
+              "missedCallbacks": 5,
+              "shot": 255.2,
+              "editor": 524.4,
+              "liveInEditor": 0,
+              "switch": 189.5,
+              "export": 266,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8253432,
+              "afterClear": 6321012
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 80,
+              "longTasks": 1,
+              "lcp": 712,
+              "startControl": 137,
+              "fcp": 384,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 178.388,
+              "heap": 4757384
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 572,
+              "startControl": 126.5,
+              "fcp": 232,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 159.653,
+              "heap": 4758768
+            },
+            "flow": {
+              "acquire": 10.3,
+              "firstFrame": 61,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 30.647,
+              "frameMedian": 30.4,
+              "frame95": 66.8,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 104.4,
+              "editor": 288.4,
+              "liveInEditor": 0,
+              "switch": 43,
+              "export": 197,
+              "width": 900,
+              "height": 781,
+              "afterExport": 7921536,
+              "afterClear": 6356512
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 76,
+              "longTasks": 1,
+              "lcp": 684,
+              "startControl": 126.8,
+              "fcp": 360,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 165.419,
+              "heap": 4760596
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 560,
+              "startControl": 113.6,
+              "fcp": 216,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 146.549,
+              "heap": 4756664
+            },
+            "flow": {
+              "acquire": 9.3,
+              "firstFrame": 52.5,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 28.863,
+              "frameMedian": 30.3,
+              "frame95": 72.9,
+              "dropped": 0,
+              "missedCallbacks": 1,
+              "shot": 95.4,
+              "editor": 283.9,
+              "liveInEditor": 0,
+              "switch": 40,
+              "export": 262.3,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8766720,
+              "afterClear": 6379508
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 74,
+              "longTasks": 1,
+              "lcp": 680,
+              "startControl": 129.2,
+              "fcp": 352,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 166.323,
+              "heap": 4755940
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 584,
+              "startControl": 145.4,
+              "fcp": 256,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 168.63,
+              "heap": 4758216
+            },
+            "flow": {
+              "acquire": 10.1,
+              "firstFrame": 35.7,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.506,
+              "frameMedian": 30.4,
+              "frame95": 66.7,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 105.3,
+              "editor": 293.2,
+              "liveInEditor": 0,
+              "switch": 40.1,
+              "export": 208.1,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8729632,
+              "afterClear": 6365644
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 68,
+              "longTasks": 1,
+              "lcp": 672,
+              "startControl": 128.1,
+              "fcp": 340,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 161.686,
+              "heap": 4759228
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 0,
+              "longTasks": 0,
+              "lcp": 556,
+              "startControl": 123,
+              "fcp": 228,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 154.662,
+              "heap": 4759800
+            },
+            "flow": {
+              "acquire": 9.4,
+              "firstFrame": 45.1,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 29.955,
+              "frameMedian": 30.5,
+              "frame95": 54.8,
+              "dropped": 1,
+              "missedCallbacks": 0,
+              "shot": 107.3,
+              "editor": 285.1,
+              "liveInEditor": 0,
+              "switch": 42.2,
+              "export": 204.1,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8733548,
+              "afterClear": 6373728
+            }
+          }
+        ]
+      }
+    },
+    "throttled4x": {
+      "original": {
+        "version": "158.0.8127.108",
+        "cpu": "AMD Ryzen 7 6800H with Radeon Graphics         ",
+        "os": [
+          "win32",
+          "10.0.26300"
+        ],
+        "rate": "4",
+        "samples": [
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 2766,
+              "longTasks": 11,
+              "lcp": 5568,
+              "startControl": 1695,
+              "fcp": 5568,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1732.42,
+              "heap": 4848136
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 1227,
+              "longTasks": 10,
+              "lcp": 2368,
+              "startControl": 1319.6,
+              "fcp": 2368,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1226.968,
+              "heap": 4852612
+            },
+            "flow": {
+              "acquire": 148.7,
+              "firstFrame": 338.2,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 12.962,
+              "frameMedian": 54.7,
+              "frame95": 163.8,
+              "dropped": 0,
+              "missedCallbacks": 10,
+              "shot": 1597.1,
+              "editor": 2250.5,
+              "liveInEditor": 1,
+              "switch": 295.6,
+              "export": 3072.2,
+              "width": 900,
+              "height": 780,
+              "afterExport": 7848004,
+              "afterClear": 6400312
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 2089,
+              "longTasks": 8,
+              "lcp": 3320,
+              "startControl": 1262.4,
+              "fcp": 3320,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1405.447,
+              "heap": 4848232
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 1099,
+              "longTasks": 11,
+              "lcp": 2180,
+              "startControl": 1191.4,
+              "fcp": 2180,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1126.693,
+              "heap": 4867140
+            },
+            "flow": {
+              "acquire": 130.6,
+              "firstFrame": 520.1,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 16.272,
+              "frameMedian": 54.8,
+              "frame95": 127.4,
+              "dropped": 1,
+              "missedCallbacks": 4,
+              "shot": 1687.1,
+              "editor": 2202.6,
+              "liveInEditor": 1,
+              "switch": 120.2,
+              "export": 2872.1,
+              "width": 900,
+              "height": 780,
+              "afterExport": 8271000,
+              "afterClear": 6438192
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 1984,
+              "longTasks": 11,
+              "lcp": 3204,
+              "startControl": 1099.7,
+              "fcp": 3204,
+              "requests": 24,
+              "network": 24,
+              "transfer": 1084172,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1329.684,
+              "heap": 4848000
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 1145,
+              "longTasks": 13,
+              "lcp": 2212,
+              "startControl": 1203,
+              "fcp": 2212,
+              "requests": 24,
+              "network": 1,
+              "transfer": 300,
+              "js": 492759,
+              "css": 114624,
+              "images": 887502,
+              "dom": 380,
+              "scriptMs": 1216.432,
+              "heap": 4858812
+            },
+            "flow": {
+              "acquire": 125.2,
+              "firstFrame": 390.1,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 16.897,
+              "frameMedian": 54.6,
+              "frame95": 85,
+              "dropped": 0,
+              "missedCallbacks": 6,
+              "shot": 1559.5,
+              "editor": 2377.8,
+              "liveInEditor": 1,
+              "switch": 183.2,
+              "export": 3182.5,
+              "width": 900,
+              "height": 780,
+              "afterExport": 6925840,
+              "afterClear": 6401672
+            }
+          }
+        ]
+      },
+      "optimized": {
+        "version": "158.0.8127.108",
+        "cpu": "AMD Ryzen 7 6800H with Radeon Graphics         ",
+        "os": [
+          "win32",
+          "10.0.26300"
+        ],
+        "rate": "4",
+        "samples": [
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 1051,
+              "longTasks": 7,
+              "lcp": 3220,
+              "startControl": 860.8,
+              "fcp": 3008,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 980.381,
+              "heap": 4754824
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 407,
+              "longTasks": 6,
+              "lcp": 1292,
+              "startControl": 704.2,
+              "fcp": 1092,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 756.779,
+              "heap": 4755148
+            },
+            "flow": {
+              "acquire": 41,
+              "firstFrame": 203.3,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 18.918,
+              "frameMedian": 34,
+              "frame95": 158.4,
+              "dropped": 0,
+              "missedCallbacks": 6,
+              "shot": 372.1,
+              "editor": 1176.3,
+              "liveInEditor": 0,
+              "switch": 279.7,
+              "export": 1088.5,
+              "width": 900,
+              "height": 781,
+              "afterExport": 7446720,
+              "afterClear": 6399376
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 1098,
+              "longTasks": 6,
+              "lcp": 1928,
+              "startControl": 664.9,
+              "fcp": 1872,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 925.687,
+              "heap": 4752112
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 356,
+              "longTasks": 5,
+              "lcp": 1280,
+              "startControl": 638.6,
+              "fcp": 1012,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 737.418,
+              "heap": 4755132
+            },
+            "flow": {
+              "acquire": 54.8,
+              "firstFrame": 170.1,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 24.714,
+              "frameMedian": 30.6,
+              "frame95": 72.7,
+              "dropped": 0,
+              "missedCallbacks": 1,
+              "shot": 333.8,
+              "editor": 952.4,
+              "liveInEditor": 0,
+              "switch": 63.5,
+              "export": 977.1,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8081568,
+              "afterClear": 6420420
+            }
+          },
+          {
+            "cold": {
+              "cls": 0,
+              "blocking": 1031,
+              "longTasks": 7,
+              "lcp": 1820,
+              "startControl": 601.2,
+              "fcp": 1776,
+              "requests": 6,
+              "network": 6,
+              "transfer": 312350,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 929.274,
+              "heap": 4752768
+            },
+            "warm": {
+              "cls": 0,
+              "blocking": 401,
+              "longTasks": 8,
+              "lcp": 1344,
+              "startControl": 673.9,
+              "fcp": 1064,
+              "requests": 6,
+              "network": 1,
+              "transfer": 300,
+              "js": 430416,
+              "css": 115181,
+              "images": 147219,
+              "dom": 321,
+              "scriptMs": 763.458,
+              "heap": 4766112
+            },
+            "flow": {
+              "acquire": 59.6,
+              "firstFrame": 240.4,
+              "videoWidth": 1920,
+              "videoHeight": 1080,
+              "fps": 20.81,
+              "frameMedian": 36.3,
+              "frame95": 109.3,
+              "dropped": 0,
+              "missedCallbacks": 2,
+              "shot": 270.1,
+              "editor": 912,
+              "liveInEditor": 0,
+              "switch": 83.9,
+              "export": 1160.6,
+              "width": 900,
+              "height": 781,
+              "afterExport": 8830772,
+              "afterClear": 6416488
+            }
+          }
+        ]
+      }
+    }
+  },
+  "shutterIterations4x": {
+    "beforeWorkerMs": [
+      7119.5,
+      1363.9,
+      6975.3
+    ],
+    "earlyWorkerMs": [
+      378,
+      294.7,
+      309.8
+    ],
+    "beforePickerRefinementMs": [
+      188.3,
+      289.4,
+      381.5
+    ]
+  },
+  "lighthouse": {
+    "original": [
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.66,
+          "accessibility": 0.91,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1566.74,
+          "largest-contentful-paint": 1566.74,
+          "speed-index": 5009.92,
+          "total-blocking-time": 2964,
+          "max-potential-fid": 2587,
+          "cumulative-layout-shift": 0,
+          "interactive": 4948.843,
+          "mainthread-work-breakdown": 6572.464
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.55,
+          "accessibility": 0.91,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1583.454,
+          "largest-contentful-paint": 4475.864,
+          "speed-index": 4130.869,
+          "total-blocking-time": 1587.784,
+          "max-potential-fid": 1361,
+          "cumulative-layout-shift": 0,
+          "interactive": 4565.864,
+          "mainthread-work-breakdown": 5010.496
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.53,
+          "accessibility": 0.91,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1633.19,
+          "largest-contentful-paint": 4559.976,
+          "speed-index": 4578.659,
+          "total-blocking-time": 2042.422,
+          "max-potential-fid": 1780,
+          "cumulative-layout-shift": 0,
+          "interactive": 4829.962,
+          "mainthread-work-breakdown": 5678.304
+        }
+      }
+    ],
+    "optimized": [
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.57,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1339.999,
+          "largest-contentful-paint": 3937.644,
+          "speed-index": 3891.562,
+          "total-blocking-time": 2562.698,
+          "max-potential-fid": 2695,
+          "cumulative-layout-shift": 0,
+          "interactive": 4204.047,
+          "mainthread-work-breakdown": 5413.728
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.59,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 923.912,
+          "largest-contentful-paint": 3645.391,
+          "speed-index": 3762.221,
+          "total-blocking-time": 3029.044,
+          "max-potential-fid": 2849,
+          "cumulative-layout-shift": 0,
+          "interactive": 4214.756,
+          "mainthread-work-breakdown": 5221.228
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.6,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 922.408,
+          "largest-contentful-paint": 3548.386,
+          "speed-index": 3802.203,
+          "total-blocking-time": 2737.296,
+          "max-potential-fid": 2443,
+          "cumulative-layout-shift": 0,
+          "interactive": 4041.004,
+          "mainthread-work-breakdown": 5429.492
+        }
+      }
+    ],
+    "intermediate": [
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.67,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1365.893,
+          "largest-contentful-paint": 1365.893,
+          "speed-index": 4542.392,
+          "total-blocking-time": 3929.873,
+          "max-potential-fid": 3962,
+          "cumulative-layout-shift": 0,
+          "interactive": 5607.366,
+          "mainthread-work-breakdown": 7190.564
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.72,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 1594.155,
+          "largest-contentful-paint": 1594.155,
+          "speed-index": 4472.234,
+          "total-blocking-time": 1215.869,
+          "max-potential-fid": 1280,
+          "cumulative-layout-shift": 0,
+          "interactive": 3119.498,
+          "mainthread-work-breakdown": 4878.084
+        }
+      },
+      {
+        "version": "13.8.0",
+        "categories": {
+          "performance": 0.59,
+          "accessibility": 1,
+          "best-practices": 1
+        },
+        "metrics": {
+          "first-contentful-paint": 923.813,
+          "largest-contentful-paint": 3606.573,
+          "speed-index": 4073.248,
+          "total-blocking-time": 3837.594,
+          "max-potential-fid": 3034,
+          "cumulative-layout-shift": 0,
+          "interactive": 5183.256,
+          "mainthread-work-breakdown": 6146.668
+        }
+      }
+    ]
+  },
+  "lifecycle": {
+    "original": [
+      {
+        "cycle": 1,
+        "beforeGC": 9618344,
+        "heap": 6445836,
+        "nodes": 1407,
+        "jsEventListeners": 703,
+        "count": 8,
+        "bytes": 1509222,
+        "active": 1
+      },
+      {
+        "cycle": 2,
+        "beforeGC": 10752688,
+        "heap": 6914128,
+        "nodes": 1970,
+        "jsEventListeners": 862,
+        "count": 8,
+        "bytes": 1509222,
+        "active": 1
+      },
+      {
+        "cycle": 3,
+        "beforeGC": 10951536,
+        "heap": 7225912,
+        "nodes": 2557,
+        "jsEventListeners": 1025,
+        "count": 8,
+        "bytes": 1509222,
+        "active": 1
+      },
+      {
+        "cycle": 4,
+        "beforeGC": 7816420,
+        "heap": 7532348,
+        "nodes": 3096,
+        "jsEventListeners": 1188,
+        "count": 8,
+        "bytes": 1509222,
+        "active": 1
+      },
+      {
+        "cycle": 5,
+        "beforeGC": 8229000,
+        "heap": 7830988,
+        "nodes": 3659,
+        "jsEventListeners": 1351,
+        "count": 8,
+        "bytes": 1509222,
+        "active": 1
+      }
+    ],
+    "optimized": [
+      {
+        "cycle": 1,
+        "beforeGC": 9812336,
+        "heap": 6185120,
+        "nodes": 763,
+        "jsEventListeners": 469,
+        "count": 0,
+        "bytes": 0,
+        "active": 0
+      },
+      {
+        "cycle": 2,
+        "beforeGC": 6966860,
+        "heap": 6527188,
+        "nodes": 794,
+        "jsEventListeners": 466,
+        "count": 0,
+        "bytes": 0,
+        "active": 0
+      },
+      {
+        "cycle": 3,
+        "beforeGC": 10165804,
+        "heap": 6775024,
+        "nodes": 795,
+        "jsEventListeners": 466,
+        "count": 0,
+        "bytes": 0,
+        "active": 0
+      },
+      {
+        "cycle": 4,
+        "beforeGC": 10254532,
+        "heap": 6925852,
+        "nodes": 826,
+        "jsEventListeners": 466,
+        "count": 0,
+        "bytes": 0,
+        "active": 0
+      },
+      {
+        "cycle": 5,
+        "beforeGC": 7626692,
+        "heap": 7026968,
+        "nodes": 797,
+        "jsEventListeners": 466,
+        "count": 0,
+        "bytes": 0,
+        "active": 0
+      }
+    ]
+  },
+  "editor": {
+    "original": {
+      "count": 37,
+      "failures": [
+        [
+          "korean",
+          "width",
+          899
+        ],
+        [
+          "scrap",
+          "width",
+          899
+        ],
+        [
+          "doodle",
+          "width",
+          899
+        ],
+        [
+          "custom-capturing-moments",
+          "width",
+          899
+        ],
+        [
+          "custom-memorie-dark",
+          "width",
+          899
+        ],
+        [
+          "custom-ribbon",
+          "width",
+          899
+        ],
+        [
+          "custom-memorie-plus",
+          "width",
+          899
+        ],
+        [
+          "custom-out-of-orbit",
+          "width",
+          899
+        ],
+        [
+          "custom-cherry-vinyl",
+          "width",
+          899
+        ],
+        [
+          "custom-feedback",
+          "width",
+          899
+        ],
+        [
+          "custom-on-repeat",
+          "width",
+          899
+        ],
+        [
+          "custom-gingham-wave",
+          "width",
+          899
+        ],
+        [
+          "custom-flashback",
+          "width",
+          899
+        ],
+        [
+          "custom-prism",
+          "width",
+          899
+        ],
+        [
+          "custom-garden-band",
+          "width",
+          899
+        ],
+        [
+          "custom-indigo-bel",
+          "width",
+          899
+        ]
+      ],
+      "times": {
+        "clean": [
+          86,
+          69,
+          70,
+          75,
+          322,
+          254,
+          325,
+          80,
+          139,
+          641,
+          294,
+          225,
+          349,
+          248,
+          353,
+          477,
+          487
+        ],
+        "korean-still": [
+          1113,
+          875,
+          1035
+        ],
+        "korean-gif": [
+          4368,
+          3696,
+          4620
+        ],
+        "custom-memorie-dark-still": [
+          1680,
+          1485,
+          1280
+        ],
+        "custom-memorie-dark-gif": [
+          5261,
+          5351,
+          4887
+        ]
+      },
+      "hashes": {
+        "korean": [
+          899,
+          2062,
+          "365269a7d019"
+        ],
+        "scrap": [
+          899,
+          2062,
+          "e53a4b584bb2"
+        ],
+        "magazine": [
+          900,
+          744,
+          "1d47054cfd62"
+        ],
+        "doodle": [
+          899,
+          2062,
+          "9f08acdd837f"
+        ],
+        "custom-capturing-moments": [
+          899,
+          2250,
+          "9bbad734cada"
+        ],
+        "custom-memorie-dark": [
+          899,
+          1598,
+          "521a7dd98ddf"
+        ],
+        "custom-ribbon": [
+          899,
+          1350,
+          "ce70ec47fb68"
+        ],
+        "custom-memorie-plus": [
+          899,
+          2195,
+          "243a1c7277ed"
+        ],
+        "custom-out-of-orbit": [
+          899,
+          1624,
+          "f62e9118dcf3"
+        ],
+        "custom-cherry-vinyl": [
+          899,
+          1350,
+          "32046043c2f5"
+        ],
+        "custom-feedback": [
+          899,
+          1350,
+          "9b39830455b9"
+        ],
+        "custom-on-repeat": [
+          899,
+          2228,
+          "2883105ab8ff"
+        ],
+        "custom-gingham-wave": [
+          899,
+          1350,
+          "2cefaf5880a2"
+        ],
+        "custom-flashback": [
+          899,
+          2830,
+          "ead08a2e4a22"
+        ],
+        "custom-prism": [
+          899,
+          1350,
+          "99c0098cb8e7"
+        ],
+        "custom-garden-band": [
+          899,
+          1350,
+          "8bbc81992eed"
+        ],
+        "custom-indigo-bel": [
+          899,
+          2700,
+          "bf736c6a53ea"
+        ]
+      },
+      "visual": {
+        "korean": 2.71,
+        "scrap": 2.71,
+        "magazine": 1.31,
+        "doodle": 2.7,
+        "custom-memorie-dark": 2.51,
+        "custom-ribbon": 0.97
+      }
+    },
+    "optimized": {
+      "count": 37,
+      "failures": [],
+      "times": {
+        "clean": [
+          128,
+          105,
+          90,
+          88,
+          68,
+          62,
+          76,
+          56,
+          48,
+          109,
+          65,
+          74,
+          80,
+          81,
+          67,
+          63,
+          106
+        ],
+        "korean-still": [
+          495,
+          454,
+          529
+        ],
+        "korean-gif": [
+          1203,
+          1314,
+          1258
+        ],
+        "custom-memorie-dark-still": [
+          451,
+          430,
+          518
+        ],
+        "custom-memorie-dark-gif": [
+          1491,
+          1359,
+          1287
+        ]
+      },
+      "hashes": {
+        "korean": [
+          900,
+          2063,
+          "95dd79b2f85b"
+        ],
+        "scrap": [
+          900,
+          2063,
+          "045cec0f652f"
+        ],
+        "magazine": [
+          900,
+          744,
+          "e29ce266772f"
+        ],
+        "doodle": [
+          900,
+          2063,
+          "3bb10b375178"
+        ],
+        "custom-capturing-moments": [
+          900,
+          2251,
+          "ccae0faa0e5f"
+        ],
+        "custom-memorie-dark": [
+          900,
+          1599,
+          "21fddb2035d5"
+        ],
+        "custom-ribbon": [
+          900,
+          1350,
+          "ce727f63a967"
+        ],
+        "custom-memorie-plus": [
+          900,
+          2196,
+          "16d95ff4fa22"
+        ],
+        "custom-out-of-orbit": [
+          900,
+          1624,
+          "2e26a216df88"
+        ],
+        "custom-cherry-vinyl": [
+          900,
+          1350,
+          "1b845cc91f67"
+        ],
+        "custom-feedback": [
+          900,
+          1350,
+          "21cfaff62604"
+        ],
+        "custom-on-repeat": [
+          900,
+          2228,
+          "9860d3b2ae78"
+        ],
+        "custom-gingham-wave": [
+          900,
+          1350,
+          "31841dfe428d"
+        ],
+        "custom-flashback": [
+          900,
+          2830,
+          "a80e643e7a3a"
+        ],
+        "custom-prism": [
+          900,
+          1350,
+          "8d37e6d093b4"
+        ],
+        "custom-garden-band": [
+          900,
+          1350,
+          "be8ec42776e0"
+        ],
+        "custom-indigo-bel": [
+          900,
+          2700,
+          "2a80427ad45a"
+        ]
+      },
+      "visual": {
+        "korean": 2.82,
+        "scrap": 2.82,
+        "magazine": 1.57,
+        "doodle": 2.81,
+        "custom-memorie-dark": 2.36,
+        "custom-ribbon": 1.09
+      }
+    }
+  },
+  "studio": {
+    "vision": {
+      "original": [
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 29.4,
+            "p95": 306.3,
+            "p99": 306.3
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 29.4,
+            "p95": 306.3,
+            "p99": 306.3
+          },
+          "segmentationIncludingMaskMs": {
+            "n": 105,
+            "p50": 10.8,
+            "p95": 16.6,
+            "p99": 32.3
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 12.3,
+            "p95": 23.5,
+            "p99": 26.7
+          },
+          "status": {
+            "backend": "mediapipe",
+            "tier": "balanced",
+            "avgSegMs": 13.1,
+            "participants": 4,
+            "ready": true
+          }
+        },
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 57.1,
+            "p95": 576.5,
+            "p99": 576.5
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 57.1,
+            "p95": 576.5,
+            "p99": 576.5
+          },
+          "segmentationIncludingMaskMs": {
+            "n": 144,
+            "p50": 18.7,
+            "p95": 51.4,
+            "p99": 119.2
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 21.8,
+            "p95": 63.3,
+            "p99": 351.5
+          },
+          "status": {
+            "backend": "mediapipe",
+            "tier": "balanced",
+            "avgSegMs": 20.6,
+            "participants": 4,
+            "ready": true
+          }
+        },
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 42.1,
+            "p95": 374.6,
+            "p99": 374.6
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 42.1,
+            "p95": 374.6,
+            "p99": 374.6
+          },
+          "segmentationIncludingMaskMs": {
+            "n": 105,
+            "p50": 10.8,
+            "p95": 15.3,
+            "p99": 37
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 11.9,
+            "p95": 25.7,
+            "p99": 28.7
+          },
+          "status": {
+            "backend": "mediapipe",
+            "tier": "balanced",
+            "avgSegMs": 10.9,
+            "participants": 4,
+            "ready": true
+          }
+        }
+      ],
+      "optimized": [
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 12.6,
+            "p95": 244.7,
+            "p99": 244.7
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 27,
+            "p95": 288,
+            "p99": 288
+          },
+          "initMs": 5817.4,
+          "firstInferenceMs": 214.3,
+          "segmentationIncludingMaskMs": {
+            "n": 90,
+            "p50": 9.6,
+            "p95": 15.6,
+            "p99": 214.3
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 1.7,
+            "p95": 2.3,
+            "p99": 2.8
+          },
+          "status": {
+            "backend": "GPU worker",
+            "tier": "balanced",
+            "avgSegMs": 10.6,
+            "participants": 4,
+            "ready": true
+          },
+          "cutoutStatus": "undetected",
+          "worstSegmentationMs": 214.3
+        },
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 13.5,
+            "p95": 194.9,
+            "p99": 194.9
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 27.9,
+            "p95": 245.9,
+            "p99": 245.9
+          },
+          "initMs": 6281.8,
+          "firstInferenceMs": 256.2,
+          "segmentationIncludingMaskMs": {
+            "n": 90,
+            "p50": 11.1,
+            "p95": 17.5,
+            "p99": 256.2
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 1.8,
+            "p95": 2.8,
+            "p99": 3.3
+          },
+          "status": {
+            "backend": "GPU worker",
+            "tier": "balanced",
+            "avgSegMs": 10.8,
+            "participants": 4,
+            "ready": true
+          },
+          "cutoutStatus": "undetected",
+          "worstSegmentationMs": 256.2
+        },
+        {
+          "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "splitBlockingMs": {
+            "n": 10,
+            "p50": 10.8,
+            "p95": 246.8,
+            "p99": 246.8
+          },
+          "splitTotalMs": {
+            "n": 10,
+            "p50": 27.3,
+            "p95": 289.4,
+            "p99": 289.4
+          },
+          "initMs": 6964.3,
+          "firstInferenceMs": 280.7,
+          "segmentationIncludingMaskMs": {
+            "n": 90,
+            "p50": 12.9,
+            "p95": 20.1,
+            "p99": 280.7
+          },
+          "compositeIncludingAiMs": {
+            "n": 120,
+            "p50": 1.8,
+            "p95": 4.4,
+            "p99": 5.3
+          },
+          "status": {
+            "backend": "GPU worker",
+            "tier": "balanced",
+            "avgSegMs": 13.6,
+            "participants": 4,
+            "ready": true
+          },
+          "cutoutStatus": "undetected",
+          "worstSegmentationMs": 280.7
+        }
+      ],
+      "portrait": {
+        "gpu": {
+          "face": 255,
+          "shirt": 255,
+          "corner": 0,
+          "width": 194,
+          "height": 243
+        },
+        "cpu": {
+          "face": 255,
+          "shirt": 255,
+          "corner": 0,
+          "width": 194,
+          "height": 243
+        }
+      }
+    },
+    "loopback": {
+      "original": [
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 78,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011780,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 198,
+          "offers": 8,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027580,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 359,
+          "offers": 21,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047400,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 6
+        },
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 53,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011780,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 181,
+          "offers": 8,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027580,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 401,
+          "offers": 20,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047520,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 6
+        },
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 63,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011800,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 161,
+          "offers": 8,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027640,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 372,
+          "offers": 21,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047520,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 6
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1143,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011780,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2451,
+          "offers": 10,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027580,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2650,
+          "offers": 27,
+          "aligned": false,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047400,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 5
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1115,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011780,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2453,
+          "offers": 10,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027580,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2628,
+          "offers": 27,
+          "aligned": false,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047520,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 5
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1130,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 2011800,
+          "decoded": 2,
+          "departed": false,
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2548,
+          "offers": 10,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 4027640,
+          "decoded": 6,
+          "departed": false,
+          "remaining": 2
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 3192,
+          "offers": 27,
+          "aligned": false,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 6047520,
+          "decoded": 12,
+          "departed": false,
+          "remaining": 5
+        }
+      ],
+      "optimized": [
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 104,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8360,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 131,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19500,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 224,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 34960,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 72,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8360,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 125,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19500,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 273,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 35060,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 75,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8380,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 157,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19550,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 320,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 35060,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1500,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8360,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1938,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19500,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2024,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 34960,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1496,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8360,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1901,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19500,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1962,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 35060,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 2,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1477,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8380,
+          "decoded": 2,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 1880,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19550,
+          "decoded": 6,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 350,
+          "connected": true,
+          "connectMs": 2106,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 35060,
+          "decoded": 12,
+          "departed": true,
+          "checks": {},
+          "remaining": 0
+        }
+      ],
+      "extended": [
+        {
+          "size": 2,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 121,
+          "offers": 2,
+          "aligned": true,
+          "members": [
+            1,
+            1
+          ],
+          "updateBytes": 8360,
+          "decoded": 2,
+          "departed": true,
+          "checks": {
+            "reconnected": true,
+            "paused": true,
+            "shutter": true,
+            "waited": true,
+            "released": true,
+            "rejoined": true,
+            "hostExit": true
+          },
+          "remaining": 0
+        },
+        {
+          "size": 3,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 125,
+          "offers": 5,
+          "aligned": true,
+          "members": [
+            2,
+            2,
+            2
+          ],
+          "updateBytes": 19500,
+          "decoded": 6,
+          "departed": true,
+          "checks": {
+            "reconnected": true,
+            "paused": true,
+            "shutter": true,
+            "waited": true,
+            "released": true,
+            "rejoined": true,
+            "hostExit": true
+          },
+          "remaining": 0
+        },
+        {
+          "size": 4,
+          "delay": 0,
+          "connected": true,
+          "connectMs": 288,
+          "offers": 9,
+          "aligned": true,
+          "members": [
+            3,
+            3,
+            3,
+            3
+          ],
+          "updateBytes": 34960,
+          "decoded": 12,
+          "departed": true,
+          "checks": {
+            "reconnected": true,
+            "paused": true,
+            "shutter": true,
+            "waited": true,
+            "released": true,
+            "full": true,
+            "rejoined": true,
+            "hostExit": true
+          },
+          "remaining": 0
+        }
+      ]
+    }
+  }
+}

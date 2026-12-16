@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, { memo, useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Image as ImageIcon,
@@ -71,17 +71,17 @@ function StripEditorComponent(props) {
 
   const handleAddText = useCallback(() => {
     const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setDecorations([...decorations, { id: newId, type: 'text', content: 'New Text', x: 50, y: 50, rotation: 0, scaleX: 1, scaleY: 1, font: 'Inter', color: '#ffffff', bgColor: '#ff5aaf', showBg: true }]);
+    setDecorations(prev => [...prev, { id: newId, type: 'text', content: 'New Text', x: 50, y: 50, rotation: 0, scaleX: 1, scaleY: 1, font: 'Inter', color: '#ffffff', bgColor: '#ff5aaf', showBg: true }]);
     setActiveDecoId(newId);
-  }, [decorations, setActiveDecoId, setDecorations]);
+  }, [setActiveDecoId, setDecorations]);
 
   const handleAddSticker = useCallback((stickerContent) => {
     const newId2 = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const isImg = stickerContent.endsWith('.png');
     const randomBg = ['#ff5aaf', '#00ffcc', '#ffcc00', '#cc00ff', '#111111', '#ff4444', '#44aaff'][Math.floor(Math.random() * 7)];
-    setDecorations([...decorations, { id: newId2, type: 'sticker', content: stickerContent, isImage: isImg, x: 50, y: 50, rotation: 0, scale: 1, scaleX: 1, scaleY: 1, bgColor: randomBg, showBg: !isImg }]);
+    setDecorations(prev => [...prev, { id: newId2, type: 'sticker', content: stickerContent, isImage: isImg, x: 50, y: 50, rotation: 0, scale: 1, scaleX: 1, scaleY: 1, bgColor: randomBg, showBg: !isImg }]);
     setActiveDecoId(newId2);
-  }, [decorations, setActiveDecoId, setDecorations]);
+  }, [setActiveDecoId, setDecorations]);
 
   const updateActiveDeco = useCallback((updates) => {
     if (!activeDecoId) return;
@@ -146,15 +146,15 @@ function StripEditorComponent(props) {
         onKeyDown={(e) => {
           const tabIds = tabs.map(t => t.id);
           const currentIndex = tabIds.indexOf(stripTab);
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            const nextTab = tabIds[(currentIndex + 1) % tabIds.length];
-            setStripTab(nextTab);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const prevTab = tabIds[(currentIndex - 1 + tabIds.length) % tabIds.length];
-            setStripTab(prevTab);
-          }
+          const next = {
+            ArrowRight: (currentIndex + 1) % tabIds.length,
+            ArrowLeft: (currentIndex - 1 + tabIds.length) % tabIds.length,
+            Home: 0, End: tabIds.length - 1,
+          }[e.key];
+          if (!Number.isInteger(next)) return;
+          e.preventDefault();
+          setStripTab(tabIds[next]);
+          e.currentTarget.querySelectorAll('[role="tab"]')[next].focus();
         }}
       >
         {tabs.map((tab) => (
@@ -164,8 +164,8 @@ function StripEditorComponent(props) {
             type="button"
             role="tab"
             aria-selected={stripTab === tab.id}
-            aria-controls={`strip-panel-${tab.id}`}
-            tabIndex={0}
+            aria-controls={stripTab === tab.id ? `strip-panel-${tab.id}` : undefined}
+            tabIndex={stripTab === tab.id ? 0 : -1}
             className={stripTab === tab.id ? 'active' : ''}
             onClick={() => setStripTab(tab.id)}
           >
@@ -295,7 +295,7 @@ function StripEditorComponent(props) {
         )}
 
         {stripTab === 'bg' && (
-          <div className="bg-picker">
+          <div className="bg-picker" id="strip-panel-bg" role="tabpanel" aria-labelledby="strip-tab-bg">
             <p className="panel-hint">Choose a background for your photostrip</p>
             <div className="bg-grid">
               {BACKGROUNDS.map((bg) => (
@@ -318,7 +318,7 @@ function StripEditorComponent(props) {
           </div>
         )}
         {stripTab === 'layout' && (
-          <motion.div className="layout-editor" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+          <motion.div className="layout-editor" id="strip-panel-layout" role="tabpanel" aria-labelledby="strip-tab-layout" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
             <p className="panel-hint" style={{ marginBottom: '16px' }}>
               Choose how your photos fill the slots. &quot;Uncrop&quot; to show the full image if it doesn&apos;t fit the frame.
             </p>

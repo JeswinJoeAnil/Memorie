@@ -55,6 +55,7 @@ export function createInitialRoomState({
 
   return {
     version: 1,
+    protocolVersion: 2,
     hostPeerId,
     backgroundId,
     customBgUrl: null,
@@ -122,8 +123,6 @@ export function bumpRoomState(state, patch) {
 
   if (patch.members) {
     next.members = applyDefaultTransforms(patch.members);
-  } else if (state.members) {
-    next.members = applyDefaultTransforms(state.members);
   }
 
   return next;
@@ -161,15 +160,12 @@ export function updateMember(members, peerId, patch) {
 }
 
 /**
- * Marks a member as left.
+ * Releases the slot and the departed participant's data. Strict room
+ * versions make retaining an unbounded history of tombstones unnecessary.
  */
 export function removeMember(members, peerId) {
   if (!Array.isArray(members)) return [];
-  return members.map((m) =>
-    m.peerId === peerId
-      ? { ...m, connectionState: 'left', mediaState: 'unavailable' }
-      : m
-  );
+  return members.filter(m => m.peerId !== peerId);
 }
 
 /**

@@ -1,9 +1,15 @@
+import { useNearViewport } from '../hooks/useNearViewport.js';
 import { TemplateSlot } from './TemplateSlot.jsx';
 import { GradedPhoto } from './GradedPhoto.jsx';
 import React, { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { frames, customTemplates, assetPhotos, asset } from '../constants/assets.js';
+
+// Only the picker uses the smaller versions. The strip always uses the original.
+const previews = import.meta.glob('../../assets/templates/*.png', {
+  eager: true, import: 'default', query: '?thumbnail',
+});
 
 const MiniTemplate = memo(function MiniTemplateComponent({ frame, photos, filter, accent }) {
   return (
@@ -17,9 +23,8 @@ const MiniTemplate = memo(function MiniTemplateComponent({ frame, photos, filter
 });
 
 const CustomMiniTemplate = memo(function CustomMiniTemplateComponent({ template, photos, filter, accent }) {
-  const imgSrc = template.image?.startsWith?.('data:') || template.image?.startsWith?.('blob:') || template.image?.startsWith?.('/') || template.image?.startsWith?.('http')
-    ? template.image
-    : asset(template.image || template.imagePath);
+  const original = template.image || asset(template.imagePath);
+  const imgSrc = previews['../../assets/' + template.imagePath] || original;
   const slots = template.photoSlots || [];
 
   return (
@@ -52,6 +57,9 @@ const CustomMiniTemplate = memo(function CustomMiniTemplateComponent({ template,
         {/* Real PNG template overlay on top */}
         <img
           src={imgSrc}
+          onError={e => {
+            if (e.currentTarget.getAttribute('src') !== original) e.currentTarget.src = original;
+          }}
           alt={`${template.name} template preview`}
           className="custom-template-thumb"
           loading="lazy"
@@ -64,14 +72,17 @@ const CustomMiniTemplate = memo(function CustomMiniTemplateComponent({ template,
   );
 });
 
-function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compact = false, mode }) {
+function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compact = false, mode, inEditor = false }) {
+  // The editor opens on the picker. Avoid a second mount and layout during
+  // the first template change, while preserving deferred landing-page work.
+  const [ref, near] = useNearViewport(inEditor && !navigator.connection?.saveData);
   const filteredCustom = useMemo(() => {
     if (!mode) return customTemplates;
     return customTemplates.filter(t => t.slots === mode);
   }, [mode]);
 
   return (
-    <section id="templates" className={`template-section ${compact ? 'template-section-compact' : ''}`}>
+    <section ref={ref} id="templates" className={`template-section ${compact ? 'template-section-compact' : ''}`}>
       {!compact && (
         <div className="section-heading">
           <div className="section-title"><Sparkles size={18} /><span>Choose Your Vibe</span></div>
@@ -89,7 +100,7 @@ function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compac
             whileHover={{ y: -8, rotate: index % 2 ? 1.4 : -1.4 }}
             whileTap={{ scale: 0.98 }}
           >
-            <MiniTemplate frame={item} photos={photos} filter={filter} accent={accent} />
+            {near ? <MiniTemplate frame={item} photos={photos} filter={filter} accent={accent} /> : <div className="mini-template" />}
             <span>{item.name}</span>
           </motion.button>
         ))}
@@ -108,7 +119,7 @@ function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compac
                 whileHover={{ y: -8, rotate: index % 2 ? 1.4 : -1.4 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <CustomMiniTemplate template={template} photos={photos} filter={filter} accent={accent} />
+                {near ? <CustomMiniTemplate template={template} photos={photos} filter={filter} accent={accent} /> : <div className="mini-template mini-template-custom" />}
 
               </motion.button>
             ))}
