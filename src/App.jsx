@@ -368,10 +368,10 @@ export default function App() {
     const photoList = Array.isArray(photos) ? photos : [photos];
     const count = studioShotCount || photoList.length;
     setFrame(prev => prev.type === 'custom' && prev.slots !== count ? frames[0] : prev);
-    // Each source already contains the whole room. Keep edge participants
-    // visible in portrait windows and discard transforms from the previous roll.
+    // Default slots to fill (crop) so strips look complete; users can switch
+    // any slot to Fit (Uncrop) in Layout. Discard transforms from the previous roll.
     setMode(count);
-    setFitSettings(Object.fromEntries(photoList.map((_, i) => [i, 'contain'])));
+    setFitSettings({});
     setPhotoScales({});
     setZoom(1);
     setRotation(0);

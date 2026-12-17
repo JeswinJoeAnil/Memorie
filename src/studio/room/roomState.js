@@ -41,7 +41,7 @@ export function createMember({
 export function createInitialRoomState({
   hostPeerId,
   hostName = 'Host',
-  backgroundId = 'wine-velvet',
+  backgroundId = 'y2k-chrome',
   timer = 3,
   shots = 3,
 }) {

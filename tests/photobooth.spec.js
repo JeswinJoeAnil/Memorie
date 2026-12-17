@@ -352,7 +352,7 @@ test('local Studio model failure, split recovery and full group framing', async 
   await direct(page, '.studio-shutter-btn');
   await expect(page.locator(preview)).toHaveCount(1);
   expect((await pixel(page, preview, .5, .5)).slice(0, 2)).toEqual([1920, 1080]);
-  await expect(page.locator(preview)).toHaveCSS('object-fit', 'contain');
+  await expect(page.locator(preview)).toHaveCSS('object-fit', 'cover');
   expect(await page.evaluate(() => tracks.every(t => t.readyState === 'ended'))).toBe(true);
   expect(await track.evaluate(t => [t.enabled, t.readyState])).toEqual([false, 'live']);
   await page.setViewportSize({ width: 320, height: 640 });

@@ -98,7 +98,7 @@ function StudioRoomComponent({
   const customBgUrl = roomState?.customBgUrl ?? localCustomBgUrl ?? null;
 
   const background = useMemo(() => {
-    const bgId = roomState?.backgroundId || 'wine-velvet';
+    const bgId = roomState?.backgroundId || 'y2k-chrome';
     return STUDIO_BACKGROUNDS.find((b) => b.id === bgId) || STUDIO_BACKGROUNDS[0];
   }, [roomState?.backgroundId]);
 
