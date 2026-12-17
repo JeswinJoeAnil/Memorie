@@ -64,6 +64,8 @@ function StudioRoomComponent({
   onData,
   onLeave,
   onCaptureComplete,
+  selectedResolution,
+  setSelectedResolution,
   updateSelfParticipant,
   updateHostSettings,
 }) {
@@ -73,7 +75,6 @@ function StudioRoomComponent({
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [showQualityControls, setShowQualityControls] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
-  const [selectedResolution, setSelectedResolution] = useState('720p');
   const [shooting, setShooting] = useState(false);
   const [shotIndex, setShotIndex] = useState(null);
   const [streamTick, setStreamTick] = useState(0);
@@ -109,6 +110,7 @@ function StudioRoomComponent({
     [roomState?.members, selfPeerId]
   );
 
+  const resuming = !paused && !!selfMember?.paused;
   const mirrorOn = selfMember?.mirror ?? true;
   const flashOn = selfMember?.flash ?? true;
 
@@ -116,6 +118,8 @@ function StudioRoomComponent({
     () => sortMembersByJoinOrder(activeMembers(roomState?.members || [])),
     [roomState?.members]
   );
+
+  const pausedPeers = sortedMembers.filter(m => m.peerId !== selfPeerId && m.paused);
 
   const sceneParticipants = useMemo(() => {
     return sortedMembers.map((m) => ({
@@ -140,6 +144,21 @@ function StudioRoomComponent({
     perfSnap, perfTier, selectTier, modelState, retryCutouts } = useStudioRenderer({
     canvas: compositorCanvasRef, background: activeBackground, split, sceneParticipants, showDebug, setError,
   });
+
+  // On return, peers still see us as paused until our camera is playing
+  // and this device can process another synchronized take.
+  useEffect(() => {
+    if (!resuming || (!split && modelState !== 'ready')) return;
+    const video = videoElementsRef.current.get(selfPeerId);
+    if (!video) return;
+    const announce = () => updateSelfParticipant({ paused: false });
+    if (video.readyState >= 2 && !video.paused) {
+      announce();
+      return;
+    }
+    video.addEventListener('playing', announce, { once: true });
+    return () => video.removeEventListener('playing', announce);
+  }, [resuming, split, modelState, selfPeerId, streamTick, updateSelfParticipant]);
 
   const resumeDecoding = useCallback(() => {
     setDecodeBlocked(false);
@@ -206,7 +225,7 @@ function StudioRoomComponent({
         }
       }
     },
-    [localStream]
+    [localStream, setSelectedResolution]
   );
 
   const handleBackgroundChange = useCallback(
@@ -655,7 +674,7 @@ function StudioRoomComponent({
 
       {/* Studio Controls */}
       <div className="studio-controls">
-        <button className="studio-bg-btn" aria-pressed={paused} onClick={() => {
+        <button className="studio-bg-btn" disabled={shooting} aria-pressed={paused} onClick={() => {
           localStream?.getVideoTracks().forEach(track => { track.enabled = paused; });
           setPaused(!paused);
           updateSelfParticipant({ paused: !paused });
@@ -663,7 +682,13 @@ function StudioRoomComponent({
         }}>{paused ? 'Resume camera' : 'Pause camera'}</button>
 
         {isHost && <button className="studio-opt-btn studio-bg-btn" disabled={shooting} onClick={() => updateHostSettings({layout: split ? 'set' : 'windows'})}>{split ? 'Split frame' : 'Shared set'} · Switch</button>}
-        {isHost && sortedMembers.length > 1 && <span className="studio-ready-count">{sortedMembers.filter(m => m.ready && m.peerId !== selfPeerId).length}/{sortedMembers.length - 1} guests ready</span>}
+        {pausedPeers.length > 0 ? (
+          <span className="studio-ready-count" role="status">
+            Waiting for {pausedPeers.map(m => m.displayName).join(', ')} to resume
+          </span>
+        ) : isHost && sortedMembers.length > 1 && (
+          <span className="studio-ready-count">{sortedMembers.filter(m => m.ready && m.peerId !== selfPeerId).length}/{sortedMembers.length - 1} guests ready</span>
+        )}
         <motion.button
           type="button"
           disabled={shooting}
@@ -685,7 +710,7 @@ function StudioRoomComponent({
             onClick={handleShutter}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            disabled={shooting || uploading || countdown !== null}
+            disabled={shooting || uploading || paused || resuming || pausedPeers.length > 0 || countdown !== null}
             aria-label="Take Photo"
           >
             <Camera size={24} />

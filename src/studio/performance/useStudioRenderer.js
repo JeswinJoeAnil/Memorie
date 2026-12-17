@@ -72,7 +72,8 @@ export function useStudioRenderer({
       schedulerRef.current = null;
       engine.destroy();
       engineRef.current = null;
-      segmentationManager.destroy();
+      // StudioMode owns the model for the session. The view owns frame buffers.
+      segmentationManager.clearParticipants();
     };
   }, [canvas, setError]);
 

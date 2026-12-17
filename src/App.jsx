@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Camera, Sparkles } from 'lucide-react';
+import { ArrowLeft, Camera, Sparkles, Users } from 'lucide-react';
 import { ASSETS, BACKGROUNDS, customTemplates, filters, frames, stickers } from './constants/assets.js';
 import { getPreviewPhotos, getStripPhotos } from './utils/stripPhotos.js';
 import { useBoothCamera } from './hooks/useBoothCamera.js';
@@ -22,6 +22,14 @@ import { invitedRoomCode } from './utils/roomCode.js';
 const studioEnabled = import.meta.env.VITE_ENABLE_STUDIO !== 'false';
 const loadStudio = studioEnabled ? () => import('./components/Studio/StudioMode.jsx') : null;
 const loadEditor = () => import('./components/EditorTools.js');
+
+function clearStudioInvite() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('studio')) {
+    url.searchParams.delete('studio');
+    window.history.replaceState(window.history.state, '', url);
+  }
+}
 
 function readPage() {
   const url = new URL(window.location.href);
@@ -65,6 +73,9 @@ export default function App() {
   const [capturedAnimations, setCapturedAnimations] = useState({});
   const [currentPage, setCurrentPage] = useState(readPage);
   const [isStudioOpen, setStudioOpen] = useState(() => studioEnabled && Boolean(invitedRoomCode()));
+  // Room membership outlives the camera view, but only in this tab.
+  const [studioSession, setStudioSession] = useState(null);
+  const [studioEnded, setStudioEnded] = useState(false);
   const camera = useBoothCamera(currentPage === 'capture', isStudioOpen);
   const stripElementRef = useRef(null);
   const [storageWarning, setStorageWarning] = useState('');
@@ -335,21 +346,24 @@ export default function App() {
   const goToCapture = useCallback(() => navigate('capture'), [navigate]);
   const goToHome = goToCapture;
 
-
   const openStudio = useCallback(() => {
+    if (studioSession && camera.stream) camera.handOff();
+    setStudioEnded(false);
     setStudioOpen(true);
-  }, []);
+  }, [studioSession, camera.stream, camera.handOff]);
 
   const closeStudio = useCallback(() => {
     setStudioOpen(false);
-    const url = new URL(window.location.href);
-    if (url.searchParams.has('studio')) {
-      url.searchParams.delete('studio');
-      window.history.replaceState(window.history.state, '', url);
-    }
+    setStudioSession(null);
+    clearStudioInvite();
   }, []);
 
-  const handleStudioCapture = useCallback((photos, studioShotCount) => {
+  const handleStudioEnded = useCallback(() => {
+    closeStudio();
+    setStudioEnded(true);
+  }, [closeStudio]);
+
+  const handleStudioCapture = useCallback((photos, studioShotCount, session) => {
     /* Push group photos into the captured state and transition to strip editor */
     const photoList = Array.isArray(photos) ? photos : [photos];
     const count = studioShotCount || photoList.length;
@@ -364,9 +378,27 @@ export default function App() {
     setCapturedAnimations({});
     setCaptured(photoList.map(photo => photo instanceof Blob ? photoUrl(photo) : photo));
     setTimestamp(getFormattedTimestamp());
-    closeStudio();
+    setResultImage(null);
+    setStudioSession(session);
+    setStudioOpen(false);
+    clearStudioInvite();
     navigate('editor');
-  }, [closeStudio, navigate]);
+  }, [navigate]);
+
+  const studioStatus = isStudioOpen ? null : studioSession ? (
+    <div className="studio-session-strip">
+      <span role="status">Studio <strong>{studioSession.code}</strong> · Video paused</span>
+      {currentPage === 'editor' && captured.length > 0 && <span>Save this strip before the next take.</span>}
+      <button type="button" onClick={closeStudio}>
+        {studioSession.isHost ? 'End Studio for everyone' : 'Leave Studio'}
+      </button>
+    </div>
+  ) : studioEnded && (
+    <div className="studio-session-strip">
+      <span role="status">The Studio session has ended.</span>
+      <button type="button" onClick={() => setStudioEnded(false)}>Dismiss</button>
+    </div>
+  );
 
   return (
     <main>
@@ -382,10 +414,18 @@ export default function App() {
         onGoHome={goToHome}
         onStudioOpen={studioEnabled ? openStudio : undefined}
       />
-      {loadStudio && isStudioOpen && draftReady && (
+      {loadStudio && (isStudioOpen || studioSession) && draftReady && (
         <Feature label="Studio" load={loadStudio} onCancel={closeStudio}>
           {({ StudioMode }) => (
-            <StudioMode existingPhotoCount={captured.length} existingStream={camera.stream} onStreamBorrowed={camera.handOff} isOpen={isStudioOpen} onClose={closeStudio} onCaptureComplete={handleStudioCapture} />
+            <StudioMode
+              existingPhotoCount={captured.length}
+              existingStream={camera.stream}
+              onStreamBorrowed={camera.handOff}
+              isOpen={isStudioOpen}
+              onClose={closeStudio}
+              onSessionEnded={handleStudioEnded}
+              onCaptureComplete={handleStudioCapture}
+            />
           )}
         </Feature>
       )}
@@ -418,12 +458,14 @@ export default function App() {
             transition={{ type: 'spring', stiffness: 80, damping: 18 }}
           >
             <Hero
+              inStudio={Boolean(studioSession)}
               onStudioOpen={studioEnabled ? openStudio : undefined}
               onStart={onStartBooth}
               photos={previewPhotos}
               filter={selectedFilter}
               timestamp={timestamp}
             />
+            {studioStatus}
             <section id="booth" className="studio-grid">
               <CameraBooth
                 disabled={!draftReady || isStudioOpen}
@@ -486,11 +528,19 @@ export default function App() {
           </motion.div>
         ) : (
           <div key="editor-page" className="editor-page">
-            <header className="editor-page-header">
-              <button type="button" className="back-to-booth-btn" aria-label="Back to Booth" onClick={goToCapture}>
-                <ArrowLeft size={18} />
-                <span>Back to Booth</span>
-              </button>
+            <header className={studioSession ? 'editor-page-header with-studio' : 'editor-page-header'}>
+              <div className="editor-return-actions">
+                <button type="button" className="back-to-booth-btn" aria-label="Back to Booth" onClick={goToCapture}>
+                  <ArrowLeft size={18} />
+                  <span>Back to Booth</span>
+                </button>
+                {studioSession && (
+                  <button type="button" className="return-to-studio-btn" onClick={openStudio}>
+                    <Users size={16} />
+                    <span>Return to Studio</span>
+                  </button>
+                )}
+              </div>
               <div className="editor-page-title">
                 <Sparkles size={16} />
                 <span>Edit & Download</span>
@@ -500,6 +550,7 @@ export default function App() {
                 <span>Retake</span>
               </button>
             </header>
+            {studioStatus}
 
             <div className="editor-split">
               {!draftReady ? <p role="status">Opening draft…</p> : captured.length === 0 ? (

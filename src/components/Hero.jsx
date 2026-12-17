@@ -48,7 +48,7 @@ const StickerBubble = memo(function StickerBubbleComponent({ text, className = '
   return <motion.div className={`sticker-bubble ${className}`} animate={{ y: [0, -8, 0], rotate: [-2, 2, -2] }} transition={{ duration: 4, repeat: Infinity }}>{text}</motion.div>;
 });
 
-function HeroComponent({ onStart, onStudioOpen, photos, filter, timestamp }) {
+function HeroComponent({ onStart, onStudioOpen, inStudio, photos, filter, timestamp }) {
   const prefersReduced = useReducedMotion();
   const showDecorations = !useMediaQuery(DECORATION_QUERY);
   const x = useMotionValue(0);
@@ -82,7 +82,7 @@ function HeroComponent({ onStart, onStudioOpen, photos, filter, timestamp }) {
           <motion.button type="button" className="start-button" whileTap={{ scale: 0.95 }} whileHover={{ y: -3 }} onClick={onStart}>
             Start Booth <ChevronRight size={22} />
           </motion.button>
-          {onStudioOpen && <button type="button" className="supporting-action" onClick={onStudioOpen}>Open group studio</button>}
+          {onStudioOpen && <button type="button" className="supporting-action" onClick={onStudioOpen}>{inStudio ? 'Return to Studio' : 'Open group studio'}</button>}
           <a className="supporting-action" href="#templates">Browse templates</a>
         </div>
       </div>

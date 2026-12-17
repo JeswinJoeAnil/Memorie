@@ -3,13 +3,14 @@ import sharp from 'sharp';
 import { syntheticCamera } from './synthetic.mjs';
 
 const errors = new WeakMap();
-test.beforeEach(async ({ page }) => {
+async function preparePage(page) {
   errors.set(page, []);
   page.on('pageerror', err => errors.get(page).push(err.message));
   await page.route(/^https?:\/\//, route => new URL(route.request().url()).hostname === '127.0.0.1'
     ? route.continue() : route.abort());
   await page.addInitScript(syntheticCamera);
-});
+}
+test.beforeEach(async ({ page }) => preparePage(page));
 test.afterEach(async ({ page }) => expect(errors.get(page)).toEqual([]));
 
 const primary = '.capture-btn-row .shutter-large:not(.burst-button)';
@@ -133,6 +134,7 @@ test('denied camera, corrupt file, original alpha, offline editor retry and JPG'
   await page.unroute(/EditorTools-.*\.js/);
   await page.locator('.feature-loading').getByRole('button', { name: 'Retry' }).click();
   await expect(page.locator(preview)).toHaveCount(1);
+  await expect(page.locator('.return-to-studio-btn')).toHaveCount(0);
   const p = await pixel(page, preview, .5, .5);
   expect(p.slice(0, 2)).toEqual([2500, 1750]);
   expect(p[5]).toBeCloseTo(128, -1);
@@ -291,22 +293,51 @@ test('pointer can cancel a clear and then remove an imported roll', async ({ pag
   }
 });
 
-test('local Studio model failure, split recovery and full group framing', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Separate room and MediaPipe harnesses target Chromium.');
-  // PeerJS signaling stays within this single-host page. Block model download.
+// Keep PeerJS signaling in this browser context. Data and video transport
+// use real RTCPeerConnections between the pages with generated camera inputs.
+async function localStudio(page) {
   await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (url, ...args) => String(url).includes('peerjs.com')
+      ? Promise.resolve(new Response(crypto.randomUUID())) : fetch(url, ...args);
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      constructor(config) { super({ ...config, iceServers: [] }); }
+    };
     window.WebSocket = class LocalSignal {
-      constructor() {
+      constructor(url) {
+        this.id = new URL(url).searchParams.get('id');
+        this.channel = new BroadcastChannel('local-studio');
+        this.channel.onmessage = ({ data }) => {
+          if (data.dst === this.id) this.onmessage?.({ data: JSON.stringify(data) });
+        };
         setTimeout(() => {
           this.readyState = 1;
           this.onopen?.();
           this.onmessage?.({ data: JSON.stringify({ type: 'OPEN' }) });
         }, 20);
       }
-      send() {}
-      close() { this.readyState = 3; }
+      send(data) {
+        const packet = JSON.parse(data);
+        if (packet.dst) this.channel.postMessage({ ...packet, src: this.id });
+      }
+      close() {
+        this.readyState = 3;
+        this.channel.close();
+      }
     };
   });
+}
+
+async function setSingleShot(page) {
+  for (const [name, target] of [['Timer', 'off'], ['Shots', '1']]) {
+    const button = page.locator('.studio-controls button').filter({ hasText: name });
+    for (let i = 0; i < 5 && !(await button.textContent()).endsWith(target); i++) await button.evaluate(el => el.click());
+  }
+}
+
+test('local Studio model failure, split recovery and full group framing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Separate room and MediaPipe harnesses target Chromium.');
+  await localStudio(page);
   await start(page);
   await direct(page, '.hero-actions button.supporting-action');
   await direct(page, '.studio-action-create');
@@ -315,16 +346,115 @@ test('local Studio model failure, split recovery and full group framing', async 
   await expect(page.locator('.studio-seg-status')).toContainText('Cutouts unavailable', { timeout: 36000 });
   await page.getByText(/Shared set .* Switch/).click();
   await expect(page.locator('.studio-seg-status')).toHaveCount(0);
-  for (const [name, target] of [['Timer', 'off'], ['Shots', '1']]) {
-    const button = page.locator('.studio-controls button').filter({ hasText: name });
-    for (let i = 0; i < 5 && !(await button.textContent()).endsWith(target); i++) await button.evaluate(el => el.click());
-  }
+  await setSingleShot(page);
+  const track = await page.locator('.studio-room video').evaluateHandle(v => v.srcObject.getVideoTracks()[0]);
   await expect.poll(() => page.locator('.studio-room video').first().evaluate(v => v.readyState)).toBeGreaterThanOrEqual(2);
   await direct(page, '.studio-shutter-btn');
   await expect(page.locator(preview)).toHaveCount(1);
   expect((await pixel(page, preview, .5, .5)).slice(0, 2)).toEqual([1920, 1080]);
   await expect(page.locator(preview)).toHaveCSS('object-fit', 'contain');
   expect(await page.evaluate(() => tracks.every(t => t.readyState === 'ended'))).toBe(true);
+  expect(await track.evaluate(t => [t.enabled, t.readyState])).toEqual([false, 'live']);
+  await page.setViewportSize({ width: 320, height: 640 });
+  const returnButton = page.getByRole('button', { name: 'Return to Studio' });
+  await expect(returnButton).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.retake-btn')).toBeInViewport({ ratio: 1 });
+  await page.locator('.back-to-booth-btn').click();
+  await page.locator('.hero-actions').getByText('Return to Studio').click();
+  await expect(page.locator('.studio-room')).toBeVisible();
+  expect(await track.evaluate(t => t.enabled)).toBe(true);
+  await page.locator('.studio-room-back').click();
+  await expect(returnButton).toHaveCount(0);
+  expect(await track.evaluate(t => t.readyState)).toBe('ended');
+});
+
+async function joinStudioPair(host) {
+  const guest = await host.context().newPage();
+  await preparePage(guest);
+  const group = [host, guest];
+  for (const page of group) await localStudio(page);
+  await host.goto('./');
+  await direct(host, '.hero-actions button.supporting-action');
+  await host.locator('.studio-action-create').click();
+  await host.locator('.studio-enter-btn').click();
+  await host.getByText(/Shared set .* Switch/).click();
+  await setSingleShot(host);
+  const code = await host.locator('.studio-room-code-badge').first().innerText();
+  await guest.goto('./?studio=' + code);
+  await guest.locator('.studio-join-btn').click();
+  await expect(guest.locator('.studio-room')).toBeVisible();
+  return { guest, code };
+}
+
+async function waitForCameras(page, count) {
+  await expect(page.locator('.studio-room-participant-count')).toHaveText(String(count));
+  await expect.poll(() => page.locator('.studio-room video').evaluateAll(videos =>
+    videos.filter(v => !v.paused && v.readyState >= 2).length)).toBe(count);
+}
+
+test('Studio keeps the same host and guest through two takes until the host ends it', async ({ page: host, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Local WebRTC harness targets Chromium.');
+  test.setTimeout(90000);
+  const { guest, code } = await joinStudioPair(host);
+  const group = [host, guest];
+  const shutter = host.locator('.studio-shutter-btn');
+  const lastPhoto = new Map();
+  for (let take = 1; take <= 2; take++) {
+    for (const page of group) {
+      await expect(page.locator('.studio-room-code-badge').first()).toHaveText(code);
+      await waitForCameras(page, 2);
+      expect(await page.evaluate(() => inputs.length)).toBe(1);
+    }
+    await expect(shutter).toBeEnabled();
+    await shutter.click();
+    for (const page of group) {
+      await expect(page.locator('.studio-room')).toHaveCount(0);
+      await expect(page.locator('.studio-session-strip')).toContainText(code);
+      await expect(page.locator(preview)).toHaveCount(1);
+      const src = await page.locator(preview).getAttribute('src');
+      expect(src).not.toBe(lastPhoto.get(page));
+      lastPhoto.set(page, src);
+      // The mirrored red halves of both feeds must be visible, including
+      // the remote camera that sent black frames while its owner edited.
+      for (const x of [.38, .88]) {
+        const [, , red, green] = await pixel(page, preview, x, .5);
+        expect(red - green).toBeGreaterThan(100);
+      }
+      expect(await page.evaluate(() => [tracks[0].enabled, tracks[0].readyState])).toEqual([false, 'live']);
+    }
+    if (take === 1) {
+      await host.getByRole('button', { name: 'Return to Studio' }).click();
+      await expect(shutter).toBeDisabled();
+      await expect(host.locator('.studio-ready-count')).toContainText('Waiting for Guest');
+      await guest.getByRole('button', { name: 'Return to Studio' }).click();
+    }
+  }
+  await host.getByRole('button', { name: 'End Studio for everyone' }).click();
+  await expect(guest.locator('.studio-session-strip')).toContainText('session has ended', { timeout: 15000 });
+  for (const page of group) {
+    await expect(page.getByRole('button', { name: 'Return to Studio' })).toHaveCount(0);
+    await expect(page.locator(preview)).toHaveAttribute('src', lastPhoto.get(page));
+    expect(await page.evaluate(() => tracks[0].readyState)).toBe('ended');
+    expect(errors.get(page)).toEqual([]);
+  }
+});
+
+test('Studio guest can leave the editor independently while the host keeps the room', async ({ page: host, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Local WebRTC harness targets Chromium.');
+  const { guest, code } = await joinStudioPair(host);
+  await Promise.all([host, guest].map(page => waitForCameras(page, 2)));
+  await host.locator('.studio-shutter-btn').click();
+  await guest.locator('.studio-session-strip').getByRole('button', { name: 'Leave Studio' }).click();
+  await expect(guest.locator('.return-to-studio-btn')).toHaveCount(0);
+  await expect(guest.locator(preview)).toHaveCount(1);
+  expect(await guest.evaluate(() => tracks[0].readyState)).toBe('ended');
+  await host.getByRole('button', { name: 'Return to Studio' }).click();
+  await expect(host.locator('.studio-room-code-badge').first()).toHaveText(code);
+  await waitForCameras(host, 1);
+  await expect(host.locator('.studio-shutter-btn')).toBeEnabled();
+  await host.locator('.studio-room-back').click();
+  await expect(host.locator('.return-to-studio-btn')).toHaveCount(0);
+  expect(errors.get(guest)).toEqual([]);
 });
 
 test('responsive booth controls in portrait and landscape', async ({ page }) => {

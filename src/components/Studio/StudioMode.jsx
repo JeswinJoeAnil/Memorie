@@ -1,5 +1,5 @@
 import { useDialogFocus } from '../../hooks/useDialogFocus.js';
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useStudioRoom } from '../../hooks/useStudioRoom.js';
 import { segmentationManager } from '../../studio/segmentation/segmentationManager.js';
@@ -7,10 +7,12 @@ import { StudioEntry } from './StudioEntry.jsx';
 import { StudioLobby } from './StudioLobby.jsx';
 import { StudioRoom } from './StudioRoom.jsx';
 
+const IDLE_MODEL_TIMEOUT_MS = 60_000;
+
 /**
  * StudioMode — Top-level orchestrator for the multiplayer Studio feature.
  */
-function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStream, existingPhotoCount, onStreamBorrowed }) {
+function StudioModeComponent({ isOpen, onClose, onSessionEnded, onCaptureComplete, existingStream, existingPhotoCount, onStreamBorrowed }) {
   const [phase, setPhase] = useState('entry');
   const [permissionError, setPermissionError] = useState('');
   const localStreamRef = useRef(null);
@@ -19,6 +21,7 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
 
   const generation = useRef(0);
   const entering = useRef(false);
+  const [selectedResolution, setSelectedResolution] = useState('720p');
   const [waitingForPeers, setWaitingForPeers] = useState(false);
   const releaseCamera = useCallback(() => {
     localStreamRef.current?.getTracks().forEach(track => track.stop());
@@ -103,19 +106,43 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
     }
     if (generation.current === attempt) {
       setWaitingForPeers(false);
-      onCaptureComplete(photos, shots);
+      // All cameras must stay live through the last peer's frame.
+      studio.updateHostSettings({ capturePhase: 'idle' });
+      onCaptureComplete(photos, shots, { code: studio.roomCode, isHost: studio.isHost });
     }
-  }, [studio.waitForCapture, onCaptureComplete]);
+  }, [studio.waitForCapture, studio.updateHostSettings, studio.roomCode, studio.isHost, onCaptureComplete]);
+
+  // Hide the renderer while editing. Keep the existing peer connections and
+  // disable outgoing video before paint, including on a trip to the solo booth.
+  useLayoutEffect(() => {
+    if (phase !== 'room') return;
+    const track = studio.localStream?.getVideoTracks()[0];
+    if (!track || track.readyState !== 'live' || track.enabled === isOpen) return;
+    track.enabled = isOpen;
+    if (!isOpen) studio.updateSelfParticipant({ paused: true, ready: false });
+  }, [isOpen, phase, studio.localStream, studio.updateSelfParticipant]);
+
+  // Quick retakes reuse the loaded model without keeping any preview frames.
+  // An idle editor can give that memory back without ending the room.
+  useEffect(() => {
+    if (isOpen || phase !== 'room') return;
+    const timeout = setTimeout(() => segmentationManager.destroy(), IDLE_MODEL_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [isOpen, phase]);
 
   useEffect(() => {
-    window.addEventListener('pagehide', handleLeave);
+    if (phase === 'room' && studio.connectionState === 'error') onSessionEnded();
+  }, [phase, studio.connectionState, onSessionEnded]);
+
+  useEffect(() => {
+    window.addEventListener('pagehide', handleClose);
     return () => {
       generation.current++;
-      window.removeEventListener('pagehide', handleLeave);
+      window.removeEventListener('pagehide', handleClose);
       segmentationManager.destroy();
       releaseCamera();
     };
-  }, [handleLeave, releaseCamera]);
+  }, [handleClose, releaseCamera]);
   const selfMember = studio.roomState?.members?.find((m) => m.peerId === studio.selfPeerId);
 
   const dialog = useDialogFocus(isOpen, handleClose);
@@ -212,6 +239,8 @@ function StudioModeComponent({ isOpen, onClose, onCaptureComplete, existingStrea
             onData={studio.onData}
             onLeave={handleClose}
             onCaptureComplete={finishCapture}
+            selectedResolution={selectedResolution}
+            setSelectedResolution={setSelectedResolution}
             updateSelfParticipant={studio.updateSelfParticipant}
             updateHostSettings={studio.updateHostSettings}
             getStreamForPeer={studio.getStreamForPeer}

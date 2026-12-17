@@ -19,9 +19,10 @@ The first browser command is the Chrome subset. The full matrix uses one worker 
 
 - The mobile budget checks for at most ten local requests and no early model, Studio, editor, filter worker, background music or export requests. It then scrolls to verify picker image loading.
 - The camera workflow checks source dimensions, mirror and framing, countdown interruption, rapid activation, camera loss, resume, retake, GIF and burst replacement. It moves a photo and sticker, changes template, validates downloaded bytes, reloads the draft, then clears it.
-- Other cases cover corrupt input, transparent imports, blocked editor chunks and retries, missing media APIs, opt-out, stale drafts, keyboard focus and pointer cancellation. The Studio fallback test uses a local signaling stub and prevents model download. It checks a 1920×1080 Split frame through the editor.
+- Other cases cover corrupt input, transparent imports, blocked editor chunks and retries, missing media APIs, opt-out, stale drafts, keyboard focus and pointer cancellation. The Studio fallback test uses a local signaling stub and prevents model download. It checks a 1920×1080 Split frame through the editor and a return via the booth at 320 pixels wide.
+- Two-page Studio tests use local signaling and real WebRTC with generated video. They check two takes under one code, both camera regions in the resulting images, paused video during editing, independent guest exit and host shutdown with the last strip intact.
 - The responsive test checks horizontal bounds and minimum width for selected booth controls at twelve widths and two heights each. It does not judge every interaction or drawn pixel.
-- WebKit on Windows lacks the synthetic canvas stream used by the three capture tests. The single-host model failure test is scoped to Chromium. Inspect skips separately from failures.
+- WebKit on Windows lacks the synthetic canvas stream used by the three capture tests. The Studio model failure and two-page WebRTC tests are scoped to Chromium. Inspect skips separately from failures.
 
 ## Baseline and performance
 
