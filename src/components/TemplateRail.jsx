@@ -7,7 +7,7 @@ import { Sparkles } from 'lucide-react';
 import { frames, customTemplates, assetPhotos, asset } from '../constants/assets.js';
 
 // Only the picker uses the smaller versions. The strip always uses the original.
-const previews = import.meta.glob('../../assets/templates/*.png', {
+const previews = import.meta.glob('../../assets/templates/**/*.png', {
   eager: true, import: 'default', query: '?thumbnail',
 });
 

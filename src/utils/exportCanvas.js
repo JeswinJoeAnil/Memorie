@@ -37,11 +37,16 @@ function measureSlot(img) {
   const height = parseFloat(box.height);
   const border = parseFloat(box.borderLeftWidth);
   const custom = slot.classList.contains('custom-template-slot');
+  let clipPolygon = null;
+  if (slot.dataset.clipPolygon) {
+    try { clipPolygon = JSON.parse(slot.dataset.clipPolygon); } catch { clipPolygon = null; }
+  }
   return {
     slot, custom, index: Number(img.dataset.photoIndex), z: Number(box.zIndex) || 0,
     x: (custom ? parseFloat(box.left) : slot.offsetLeft) + width / 2,
     y: (custom ? parseFloat(box.top) : slot.offsetTop) + height / 2,
     width, height, border, radius: parseFloat(box.borderRadius) || 0,
+    clipPolygon,
     transform: matrix(box.transform), imageTransform: matrix(img.style.transform || photo.transform),
     contain: photo.objectFit === 'contain',
   };
@@ -136,7 +141,19 @@ async function paintSlot(ctx, slot, source, filter, scale, signal) {
     ctx.scale(scale, scale);
     ctx.translate(x, y);
     ctx.transform(...slot.transform);
-    clipRect(ctx, width, height, radius);
+    if (Array.isArray(slot.clipPolygon) && slot.clipPolygon.length >= 3) {
+      ctx.beginPath();
+      slot.clipPolygon.forEach(([px, py], i) => {
+        const cx = -width / 2 + px * width;
+        const cy = -height / 2 + py * height;
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.closePath();
+      ctx.clip();
+    } else {
+      clipRect(ctx, width, height, radius);
+    }
     if (slot.slot.classList.contains('photo-slot')) {
       ctx.fillStyle = '#111';
       ctx.fillRect(-width / 2, -height / 2, width, height);

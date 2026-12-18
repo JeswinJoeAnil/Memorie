@@ -1,0 +1,128 @@
+{
+  "Pop-01-Fetch.png": {
+    "width": 1080,
+    "height": 1920,
+    "windows": [
+      {
+        "x": 33,
+        "y": 94,
+        "width": 1011,
+        "height": 1599
+      }
+    ]
+  },
+  "Pop-02-Yarn.png": {
+    "width": 1080,
+    "height": 1920,
+    "windows": [
+      {
+        "x": 68,
+        "y": 242,
+        "width": 941,
+        "height": 623
+      },
+      {
+        "x": 68,
+        "y": 1033,
+        "width": 941,
+        "height": 625
+      }
+    ]
+  },
+  "Pop-03-Honk.png": {
+    "width": 1080,
+    "height": 1920,
+    "windows": [
+      {
+        "x": 49,
+        "y": 213,
+        "width": 980,
+        "height": 485
+      },
+      {
+        "x": 49,
+        "y": 766,
+        "width": 980,
+        "height": 389
+      },
+      {
+        "x": 49,
+        "y": 1228,
+        "width": 980,
+        "height": 465
+      }
+    ]
+  },
+  "Pop-04-Poppies.png": {
+    "width": 1080,
+    "height": 1920,
+    "windows": [
+      {
+        "x": 50,
+        "y": 224,
+        "width": 467,
+        "height": 664
+      },
+      {
+        "x": 561,
+        "y": 224,
+        "width": 467,
+        "height": 664
+      },
+      {
+        "x": 50,
+        "y": 931,
+        "width": 467,
+        "height": 672
+      },
+      {
+        "x": 561,
+        "y": 931,
+        "width": 467,
+        "height": 672
+      }
+    ]
+  },
+  "Pop-06-Cherry-Thieves.png": {
+    "width": 1080,
+    "height": 1920,
+    "windows": [
+      {
+        "x": 31,
+        "y": 337,
+        "width": 500,
+        "height": 459
+      },
+      {
+        "x": 551,
+        "y": 337,
+        "width": 500,
+        "height": 459
+      },
+      {
+        "x": 31,
+        "y": 821,
+        "width": 500,
+        "height": 388
+      },
+      {
+        "x": 551,
+        "y": 821,
+        "width": 500,
+        "height": 388
+      },
+      {
+        "x": 31,
+        "y": 1234,
+        "width": 500,
+        "height": 463
+      },
+      {
+        "x": 551,
+        "y": 1234,
+        "width": 500,
+        "height": 463
+      }
+    ]
+  }
+}

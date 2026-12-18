@@ -17,6 +17,27 @@ import gardenBandOverlay from '../../assets/templates/4-photo-garden-band.png';
 import prismOverlay from '../../assets/templates/4-photo-prism.png';
 import indigoBelFourOverlay from '../../assets/templates/indigo-bel-four.png';
 
+// ── Memori Frames ──
+import memoriCabaretOverlay from '../../assets/templates/Memori-Frames/1-Cabaret.png';
+import memoriOrchidOverlay from '../../assets/templates/Memori-Frames/2-Orchid.png';
+import memoriFetchOverlay from '../../assets/templates/Memori-Frames/3-Fetch.png';
+import memoriPressOverlay from '../../assets/templates/Memori-Frames/4-Press.png';
+import memoriNightTrainOverlay from '../../assets/templates/Memori-Frames/6-Night-Train.png';
+
+// ── Monochrome Booth ──
+import monoDucklingsOverlay from '../../assets/templates/Monochrome-Booth/01-Ducklings.png';
+import monoRibbonOverlay from '../../assets/templates/Monochrome-Booth/02-Ribbon.png';
+import monoCherryPicnicOverlay from '../../assets/templates/Monochrome-Booth/03-Cherry-Picnic.png';
+import monoBunnyHopOverlay from '../../assets/templates/Monochrome-Booth/04-Bunny-Hop.png';
+import monoNightCatOverlay from '../../assets/templates/Monochrome-Booth/06-Night-Cat.png';
+
+// ── Peekaboo ──
+import peekabooFetchOverlay from '../../assets/templates/Peekaboo/Pop-01-Fetch.png';
+import peekabooYarnOverlay from '../../assets/templates/Peekaboo/Pop-02-Yarn.png';
+import peekabooHonkOverlay from '../../assets/templates/Peekaboo/Pop-03-Honk.png';
+import peekabooPoppiesOverlay from '../../assets/templates/Peekaboo/Pop-04-Poppies.png';
+import peekabooCherryThievesOverlay from '../../assets/templates/Peekaboo/Pop-06-Cherry-Thieves.png';
+
 const assetMap = new Map();
 for (const [path, url] of Object.entries(modules)) {
   const name = path.slice('../../assets/'.length);
@@ -48,6 +69,42 @@ assetMap.set('templates/4-photo-prism.png', prismOverlay);
 assetMap.set('4-photo-prism.png', prismOverlay);
 assetMap.set('templates/indigo-bel-four.png', indigoBelFourOverlay);
 assetMap.set('indigo-bel-four.png', indigoBelFourOverlay);
+
+// ── Memori Frames ──
+assetMap.set('templates/Memori-Frames/1-Cabaret.png', memoriCabaretOverlay);
+assetMap.set('1-Cabaret.png', memoriCabaretOverlay);
+assetMap.set('templates/Memori-Frames/2-Orchid.png', memoriOrchidOverlay);
+assetMap.set('2-Orchid.png', memoriOrchidOverlay);
+assetMap.set('templates/Memori-Frames/3-Fetch.png', memoriFetchOverlay);
+assetMap.set('3-Fetch.png', memoriFetchOverlay);
+assetMap.set('templates/Memori-Frames/4-Press.png', memoriPressOverlay);
+assetMap.set('4-Press.png', memoriPressOverlay);
+assetMap.set('templates/Memori-Frames/6-Night-Train.png', memoriNightTrainOverlay);
+assetMap.set('6-Night-Train.png', memoriNightTrainOverlay);
+
+// ── Monochrome Booth ──
+assetMap.set('templates/Monochrome-Booth/01-Ducklings.png', monoDucklingsOverlay);
+assetMap.set('01-Ducklings.png', monoDucklingsOverlay);
+assetMap.set('templates/Monochrome-Booth/02-Ribbon.png', monoRibbonOverlay);
+assetMap.set('02-Ribbon.png', monoRibbonOverlay);
+assetMap.set('templates/Monochrome-Booth/03-Cherry-Picnic.png', monoCherryPicnicOverlay);
+assetMap.set('03-Cherry-Picnic.png', monoCherryPicnicOverlay);
+assetMap.set('templates/Monochrome-Booth/04-Bunny-Hop.png', monoBunnyHopOverlay);
+assetMap.set('04-Bunny-Hop.png', monoBunnyHopOverlay);
+assetMap.set('templates/Monochrome-Booth/06-Night-Cat.png', monoNightCatOverlay);
+assetMap.set('06-Night-Cat.png', monoNightCatOverlay);
+
+// ── Peekaboo ──
+assetMap.set('templates/Peekaboo/Pop-01-Fetch.png', peekabooFetchOverlay);
+assetMap.set('Pop-01-Fetch.png', peekabooFetchOverlay);
+assetMap.set('templates/Peekaboo/Pop-02-Yarn.png', peekabooYarnOverlay);
+assetMap.set('Pop-02-Yarn.png', peekabooYarnOverlay);
+assetMap.set('templates/Peekaboo/Pop-03-Honk.png', peekabooHonkOverlay);
+assetMap.set('Pop-03-Honk.png', peekabooHonkOverlay);
+assetMap.set('templates/Peekaboo/Pop-04-Poppies.png', peekabooPoppiesOverlay);
+assetMap.set('Pop-04-Poppies.png', peekabooPoppiesOverlay);
+assetMap.set('templates/Peekaboo/Pop-06-Cherry-Thieves.png', peekabooCherryThievesOverlay);
+assetMap.set('Pop-06-Cherry-Thieves.png', peekabooCherryThievesOverlay);
 
 export function asset(name) {
   if (!name) return '';
@@ -255,6 +312,45 @@ export const customTemplates = [
       { x: 0.116674, y: 0.254528, w: 0.777059, h: 0.470975, rot: -7.04 },
     ],
   },
+  {
+    id: 'custom-memori-cabaret',
+    name: 'Cabaret',
+    type: 'custom',
+    slots: 1,
+    image: memoriCabaretOverlay,
+    imagePath: 'templates/Memori-Frames/1-Cabaret.png',
+    // 1122 x 1402
+    aspectRatio: 1122 / 1402,
+    photoSlots: [
+      { x: 0.057932, y: 0.017118, w: 0.919786, h: 0.982882 },
+    ],
+  },
+  {
+    id: 'custom-mono-ducklings',
+    name: 'Ducklings',
+    type: 'custom',
+    slots: 1,
+    image: monoDucklingsOverlay,
+    imagePath: 'templates/Monochrome-Booth/01-Ducklings.png',
+    // 2000 x 2500
+    aspectRatio: 2000 / 2500,
+    photoSlots: [
+      { x: 0.077000, y: 0.061600, w: 0.846000, h: 0.748800 },
+    ],
+  },
+  {
+    id: 'custom-peekaboo-fetch',
+    name: 'Fetch',
+    type: 'custom',
+    slots: 1,
+    image: peekabooFetchOverlay,
+    imagePath: 'templates/Peekaboo/Pop-01-Fetch.png',
+    // 1080 x 1920
+    aspectRatio: 1080 / 1920,
+    photoSlots: [
+      { x: 0.028704, y: 0.047917, w: 0.939815, h: 0.834896 },
+    ],
+  },
 
   // ── 2-photo templates ──
   {
@@ -313,6 +409,54 @@ export const customTemplates = [
       { x: 0.264156, y: 0.553606, w: 0.641596, h: 0.309021, rot: 8.01 },
     ],
   },
+  {
+    id: 'custom-memori-orchid',
+    name: 'Orchid',
+    type: 'custom',
+    slots: 2,
+    image: memoriOrchidOverlay,
+    imagePath: 'templates/Memori-Frames/2-Orchid.png',
+    // 1024 x 1536
+    aspectRatio: 1024 / 1536,
+    photoSlots: [
+      {
+        x: 0.006836,
+        y: 0.014974,
+        w: 0.664063,
+        h: 0.466797,
+        clip: [[0, 0], [1, 0], [1, 0.972106], [0.563235, 0.993026], [0, 1]],
+      },
+      { x: 0.191406, y: 0.481120, w: 0.796875, h: 0.514974 },
+    ],
+  },
+  {
+    id: 'custom-mono-ribbon',
+    name: 'Mono Ribbon',
+    type: 'custom',
+    slots: 2,
+    image: monoRibbonOverlay,
+    imagePath: 'templates/Monochrome-Booth/02-Ribbon.png',
+    // 2000 x 3560
+    aspectRatio: 2000 / 3560,
+    photoSlots: [
+      { x: 0.075000, y: 0.115730, w: 0.850000, h: 0.396629 },
+      { x: 0.075000, y: 0.537079, w: 0.850000, h: 0.396629 },
+    ],
+  },
+  {
+    id: 'custom-peekaboo-yarn',
+    name: 'Yarn',
+    type: 'custom',
+    slots: 2,
+    image: peekabooYarnOverlay,
+    imagePath: 'templates/Peekaboo/Pop-02-Yarn.png',
+    // 1080 x 1920
+    aspectRatio: 1080 / 1920,
+    photoSlots: [
+      { x: 0.061111, y: 0.125000, w: 0.875000, h: 0.326562 },
+      { x: 0.061111, y: 0.536979, w: 0.875000, h: 0.327604 },
+    ],
+  },
 
   // ── 3-photo templates ──
   {
@@ -343,6 +487,63 @@ export const customTemplates = [
       { x: 0.094081, y: 0.068199, w: 0.621803, h: 0.223840, rot: -6.01 },
       { x: 0.354004, y: 0.373214, w: 0.562022, h: 0.243608, rot: 7.00 },
       { x: 0.083761, y: 0.697906, w: 0.632599, h: 0.232242, rot: -5.01 },
+    ],
+  },
+  {
+    id: 'custom-memori-fetch',
+    name: 'Fetch Strip',
+    type: 'custom',
+    slots: 3,
+    image: memoriFetchOverlay,
+    imagePath: 'templates/Memori-Frames/3-Fetch.png',
+    // 1024 x 1536
+    aspectRatio: 1024 / 1536,
+    photoSlots: [
+      { x: 0.031250, y: 0.008464, w: 0.783203, h: 0.321615 },
+      {
+        x: 0.162109,
+        y: 0.380859,
+        w: 0.804688,
+        h: 0.304036,
+        clip: [[0, 0], [1, 0], [1, 1], [0.769417, 1], [0, 0.890792]],
+      },
+      {
+        x: 0.031250,
+        y: 0.665365,
+        w: 0.755859,
+        h: 0.319661,
+        clip: [[0, 0], [0.313953, 0], [1, 0.077393], [1, 1], [0, 1]],
+      },
+    ],
+  },
+  {
+    id: 'custom-mono-cherry-picnic',
+    name: 'Cherry Picnic',
+    type: 'custom',
+    slots: 3,
+    image: monoCherryPicnicOverlay,
+    imagePath: 'templates/Monochrome-Booth/03-Cherry-Picnic.png',
+    // 2000 x 5120
+    aspectRatio: 2000 / 5120,
+    photoSlots: [
+      { x: 0.077000, y: 0.030078, w: 0.846000, h: 0.285547 },
+      { x: 0.077000, y: 0.330078, w: 0.846000, h: 0.285547 },
+      { x: 0.077000, y: 0.630078, w: 0.846000, h: 0.285547 },
+    ],
+  },
+  {
+    id: 'custom-peekaboo-honk',
+    name: 'Honk',
+    type: 'custom',
+    slots: 3,
+    image: peekabooHonkOverlay,
+    imagePath: 'templates/Peekaboo/Pop-03-Honk.png',
+    // 1080 x 1920
+    aspectRatio: 1080 / 1920,
+    photoSlots: [
+      { x: 0.043519, y: 0.109896, w: 0.911111, h: 0.254688 },
+      { x: 0.043519, y: 0.397917, w: 0.911111, h: 0.204687 },
+      { x: 0.043519, y: 0.638542, w: 0.911111, h: 0.244271 },
     ],
   },
 
@@ -409,6 +610,110 @@ export const customTemplates = [
       { x: 0.090000, y: 0.249167, w: 0.820000, h: 0.208333 },
       { x: 0.090000, y: 0.472500, w: 0.820000, h: 0.207500 },
       { x: 0.090000, y: 0.695833, w: 0.820000, h: 0.207500 },
+    ],
+  },
+  {
+    id: 'custom-memori-press',
+    name: 'Press',
+    type: 'custom',
+    slots: 4,
+    image: memoriPressOverlay,
+    imagePath: 'templates/Memori-Frames/4-Press.png',
+    // 1254 x 1254
+    aspectRatio: 1254 / 1254,
+    photoSlots: [
+      { x: 0.020734, y: 0.070973, w: 0.579745, h: 0.420255 },
+      { x: 0.602871, y: 0.030303, w: 0.308612, h: 0.532695 },
+      { x: 0.013557, y: 0.500000, w: 0.435407, h: 0.448166 },
+      { x: 0.448963, y: 0.605263, w: 0.521531, h: 0.338915 },
+    ],
+  },
+  {
+    id: 'custom-mono-bunny-hop',
+    name: 'Bunny Hop',
+    type: 'custom',
+    slots: 4,
+    image: monoBunnyHopOverlay,
+    imagePath: 'templates/Monochrome-Booth/04-Bunny-Hop.png',
+    // 2000 x 6600
+    aspectRatio: 2000 / 6600,
+    photoSlots: [
+      { x: 0.051000, y: 0.064242, w: 0.898000, h: 0.217576 },
+      { x: 0.051000, y: 0.292121, w: 0.898000, h: 0.217576 },
+      { x: 0.051000, y: 0.520000, w: 0.898000, h: 0.217576 },
+      { x: 0.051000, y: 0.747879, w: 0.898000, h: 0.217576 },
+    ],
+  },
+  {
+    id: 'custom-peekaboo-poppies',
+    name: 'Poppies',
+    type: 'custom',
+    slots: 4,
+    image: peekabooPoppiesOverlay,
+    imagePath: 'templates/Peekaboo/Pop-04-Poppies.png',
+    // 1080 x 1920
+    aspectRatio: 1080 / 1920,
+    photoSlots: [
+      { x: 0.044444, y: 0.115625, w: 0.436111, h: 0.347917 },
+      { x: 0.517593, y: 0.115625, w: 0.436111, h: 0.347917 },
+      { x: 0.044444, y: 0.483854, w: 0.436111, h: 0.352083 },
+      { x: 0.517593, y: 0.483854, w: 0.436111, h: 0.352083 },
+    ],
+  },
+
+  // ── 6-photo templates ──
+  {
+    id: 'custom-memori-night-train',
+    name: 'Night Train',
+    type: 'custom',
+    slots: 6,
+    image: memoriNightTrainOverlay,
+    imagePath: 'templates/Memori-Frames/6-Night-Train.png',
+    // 1536 x 1024
+    aspectRatio: 1536 / 1024,
+    photoSlots: [
+      { x: 0.066406, y: 0.038086, w: 0.272786, h: 0.396484 },
+      { x: 0.364583, y: 0.037109, w: 0.270833, h: 0.397461 },
+      { x: 0.662109, y: 0.037109, w: 0.272786, h: 0.396484 },
+      { x: 0.063802, y: 0.518555, w: 0.274740, h: 0.411133 },
+      { x: 0.364583, y: 0.517578, w: 0.270833, h: 0.414063 },
+      { x: 0.662109, y: 0.516602, w: 0.276042, h: 0.413086 },
+    ],
+  },
+  {
+    id: 'custom-mono-night-cat',
+    name: 'Night Cat',
+    type: 'custom',
+    slots: 6,
+    image: monoNightCatOverlay,
+    imagePath: 'templates/Monochrome-Booth/06-Night-Cat.png',
+    // 3200 x 4760
+    aspectRatio: 3200 / 4760,
+    photoSlots: [
+      { x: 0.041875, y: 0.035714, w: 0.446250, h: 0.281513 },
+      { x: 0.511875, y: 0.035714, w: 0.446250, h: 0.281513 },
+      { x: 0.041875, y: 0.333193, w: 0.446250, h: 0.281513 },
+      { x: 0.511875, y: 0.333193, w: 0.446250, h: 0.281513 },
+      { x: 0.041875, y: 0.630672, w: 0.446250, h: 0.281513 },
+      { x: 0.511875, y: 0.630672, w: 0.446250, h: 0.281513 },
+    ],
+  },
+  {
+    id: 'custom-peekaboo-cherry-thieves',
+    name: 'Cherry Thieves',
+    type: 'custom',
+    slots: 6,
+    image: peekabooCherryThievesOverlay,
+    imagePath: 'templates/Peekaboo/Pop-06-Cherry-Thieves.png',
+    // 1080 x 1920
+    aspectRatio: 1080 / 1920,
+    photoSlots: [
+      { x: 0.026852, y: 0.174479, w: 0.466667, h: 0.241146 },
+      { x: 0.508333, y: 0.174479, w: 0.466667, h: 0.241146 },
+      { x: 0.026852, y: 0.426563, w: 0.466667, h: 0.204167 },
+      { x: 0.508333, y: 0.426563, w: 0.466667, h: 0.204167 },
+      { x: 0.026852, y: 0.641667, w: 0.466667, h: 0.243229 },
+      { x: 0.508333, y: 0.641667, w: 0.466667, h: 0.243229 },
     ],
   },
 ];

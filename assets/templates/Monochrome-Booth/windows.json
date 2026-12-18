@@ -1,0 +1,128 @@
+{
+  "01-Ducklings.png": {
+    "width": 2000,
+    "height": 2500,
+    "windows": [
+      {
+        "x": 156,
+        "y": 156,
+        "width": 1688,
+        "height": 1868
+      }
+    ]
+  },
+  "02-Ribbon.png": {
+    "width": 2000,
+    "height": 3560,
+    "windows": [
+      {
+        "x": 152,
+        "y": 414,
+        "width": 1696,
+        "height": 1408
+      },
+      {
+        "x": 152,
+        "y": 1914,
+        "width": 1696,
+        "height": 1408
+      }
+    ]
+  },
+  "03-Cherry-Picnic.png": {
+    "width": 2000,
+    "height": 5120,
+    "windows": [
+      {
+        "x": 156,
+        "y": 156,
+        "width": 1688,
+        "height": 1458
+      },
+      {
+        "x": 156,
+        "y": 1692,
+        "width": 1688,
+        "height": 1458
+      },
+      {
+        "x": 156,
+        "y": 3228,
+        "width": 1688,
+        "height": 1458
+      }
+    ]
+  },
+  "04-Bunny-Hop.png": {
+    "width": 2000,
+    "height": 6600,
+    "windows": [
+      {
+        "x": 104,
+        "y": 426,
+        "width": 1792,
+        "height": 1432
+      },
+      {
+        "x": 104,
+        "y": 1930,
+        "width": 1792,
+        "height": 1432
+      },
+      {
+        "x": 104,
+        "y": 3434,
+        "width": 1792,
+        "height": 1432
+      },
+      {
+        "x": 104,
+        "y": 4938,
+        "width": 1792,
+        "height": 1432
+      }
+    ]
+  },
+  "06-Night-Cat.png": {
+    "width": 3200,
+    "height": 4760,
+    "windows": [
+      {
+        "x": 136,
+        "y": 172,
+        "width": 1424,
+        "height": 1336
+      },
+      {
+        "x": 1640,
+        "y": 172,
+        "width": 1424,
+        "height": 1336
+      },
+      {
+        "x": 136,
+        "y": 1588,
+        "width": 1424,
+        "height": 1336
+      },
+      {
+        "x": 1640,
+        "y": 1588,
+        "width": 1424,
+        "height": 1336
+      },
+      {
+        "x": 136,
+        "y": 3004,
+        "width": 1424,
+        "height": 1336
+      },
+      {
+        "x": 1640,
+        "y": 3004,
+        "width": 1424,
+        "height": 1336
+      }
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "instructions": "Coordinates in native pixels from top left. Cover-crop each photo to its rectangle. Clip to the polygon in canvas coordinates where provided. Draw PNG last.",
+  "frames": [
+    {
+      "file": "1-Cabaret.png",
+      "width": 1122,
+      "height": 1402,
+      "slots": [
+        {
+          "x": 65,
+          "y": 24,
+          "width": 1032,
+          "height": 1378
+        }
+      ]
+    },
+    {
+      "file": "2-Orchid.png",
+      "width": 1024,
+      "height": 1536,
+      "slots": [
+        {
+          "x": 7,
+          "y": 23,
+          "width": 680,
+          "height": 717,
+          "clip": [
+            [
+              7,
+              23
+            ],
+            [
+              687,
+              23
+            ],
+            [
+              687,
+              720
+            ],
+            [
+              390,
+              735
+            ],
+            [
+              7,
+              740
+            ]
+          ]
+        },
+        {
+          "x": 196,
+          "y": 739,
+          "width": 816,
+          "height": 791
+        }
+      ]
+    },
+    {
+      "file": "3-Fetch.png",
+      "width": 1024,
+      "height": 1536,
+      "slots": [
+        {
+          "x": 32,
+          "y": 13,
+          "width": 802,
+          "height": 494
+        },
+        {
+          "x": 166,
+          "y": 585,
+          "width": 824,
+          "height": 467,
+          "clip": [
+            [
+              166,
+              585
+            ],
+            [
+              990,
+              585
+            ],
+            [
+              990,
+              1052
+            ],
+            [
+              800,
+              1052
+            ],
+            [
+              166,
+              1001
+            ]
+          ]
+        },
+        {
+          "x": 32,
+          "y": 1022,
+          "width": 774,
+          "height": 491,
+          "clip": [
+            [
+              32,
+              1022
+            ],
+            [
+              275,
+              1022
+            ],
+            [
+              806,
+              1060
+            ],
+            [
+              806,
+              1513
+            ],
+            [
+              32,
+              1513
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "file": "4-Press.png",
+      "width": 1254,
+      "height": 1254,
+      "slots": [
+        {
+          "x": 26,
+          "y": 89,
+          "width": 727,
+          "height": 527
+        },
+        {
+          "x": 756,
+          "y": 38,
+          "width": 387,
+          "height": 668
+        },
+        {
+          "x": 17,
+          "y": 627,
+          "width": 546,
+          "height": 562
+        },
+        {
+          "x": 563,
+          "y": 759,
+          "width": 654,
+          "height": 425
+        }
+      ]
+    },
+    {
+      "file": "6-Night-Train.png",
+      "width": 1536,
+      "height": 1024,
+      "slots": [
+        {
+          "x": 102,
+          "y": 39,
+          "width": 419,
+          "height": 406
+        },
+        {
+          "x": 560,
+          "y": 38,
+          "width": 416,
+          "height": 407
+        },
+        {
+          "x": 1017,
+          "y": 38,
+          "width": 419,
+          "height": 406
+        },
+        {
+          "x": 98,
+          "y": 531,
+          "width": 422,
+          "height": 421
+        },
+        {
+          "x": 560,
+          "y": 530,
+          "width": 416,
+          "height": 424
+        },
+        {
+          "x": 1017,
+          "y": 529,
+          "width": 424,
+          "height": 423
+        }
+      ]
+    }
+  ]
+}
