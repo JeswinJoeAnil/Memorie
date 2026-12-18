@@ -263,7 +263,12 @@ export class StudioMediaManager {
       return;
     }
     if (!this.isHost && id === this.hostId) return close(call);
-    if (!this.isHost && entry.mediaConn && this.selfPeerId < id) return close(call);
+    if (!this.isHost && entry.mediaConn && this.selfPeerId < id) {
+      // Only reject simultaneous glare while our own outgoing call is still
+      // fresh or already streaming. If our offer dropped, accept the 5s fallback.
+      const pendingAge = Date.now() - (entry.mediaStartedAt ?? 0);
+      if (entry.stream || pendingAge < 4000) return close(call);
+    }
     this._bindMedia(entry, call, true);
   }
 
@@ -282,6 +287,7 @@ export class StudioMediaManager {
   _bindMedia(entry, call, answer) {
     const previous = entry.mediaConn;
     entry.mediaConn = call;
+    entry.mediaStartedAt = Date.now();
     close(previous);
     this._clear(entry, 'fallback');
     this._clear(entry, 'retry');

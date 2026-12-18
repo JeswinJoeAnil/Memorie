@@ -97,6 +97,8 @@ function StudioRoomComponent({
   const uploadRef = useRef(null);
   const dragHintTimerRef = useRef(null);
   const hasDraggedRef = useRef(false);
+  const missingSinceRef = useRef(new Map());
+  const [cameraHint, setCameraHint] = useState('');
   const [uploading, setUploading] = useState(false);
   const [decodeBlocked, setDecodeBlocked] = useState(false);
   const pendingPosition = useRef(null);
@@ -280,16 +282,83 @@ function StudioRoomComponent({
     map.set(peerId, el);
     el.srcObject = stream;
     let attached = true;
-    el.play().catch(() => { if (attached) setDecodeBlocked(true); });
-    setStreamTick(t => t + 1);
+    const play = () => {
+      if (!attached || document.hidden) return;
+      el.play().catch(() => { if (attached) setDecodeBlocked(true); });
+    };
+    const wake = () => {
+      if (!attached) return;
+      if (el.paused) play();
+      setStreamTick((t) => t + 1);
+    };
+    const events = ['loadedmetadata', 'loadeddata', 'playing', 'resize'];
+    events.forEach((evt) => el.addEventListener(evt, wake));
+    const tracks = stream?.getVideoTracks?.() || [];
+    tracks.forEach((track) => track.addEventListener('unmute', wake));
+    play();
+    setStreamTick((t) => t + 1);
     return () => {
       attached = false;
+      events.forEach((evt) => el.removeEventListener(evt, wake));
+      tracks.forEach((track) => track.removeEventListener('unmute', wake));
       el.srcObject = null;
       if (map.get(peerId) === el) map.delete(peerId);
       segmentationManager.removeParticipant(peerId);
-      if (!isCancelledRef.current) setStreamTick(t => t + 1);
+      if (!isCancelledRef.current) setStreamTick((t) => t + 1);
     };
   }, []);
+
+  // Surface a concise hint only if a non-paused participant stays stuck without
+  // video or cutout for several seconds (never during normal joins).
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      const now = performance.now();
+      const scene = sceneParticipantsRef.current || [];
+      const seen = new Set();
+      let message = '';
+      for (const part of scene) {
+        seen.add(part.peerId);
+        if (part.paused) {
+          missingSinceRef.current.delete(part.peerId);
+          continue;
+        }
+        const videoOk = part.video?.readyState >= 2 && part.video.videoWidth > 0 && part.video.videoHeight > 0;
+        const previewOk = videoOk && cameraReady(part, { maxStaleMs: 6000, allowMuted: part.isSelf });
+        const segStatus = !split && modelState === 'ready' ? segmentationManager.getStatus(part.peerId) : 'ready';
+        const healthy = split ? videoOk : (previewOk && segStatus === 'ready');
+        if (healthy) {
+          missingSinceRef.current.delete(part.peerId);
+          continue;
+        }
+        const since = missingSinceRef.current.get(part.peerId) ?? now;
+        if (!missingSinceRef.current.has(part.peerId)) missingSinceRef.current.set(part.peerId, now);
+        if (!message && now - since >= 4500) {
+          if (!videoOk) {
+            message = part.isSelf
+              ? 'Waiting for your camera video…'
+              : `Waiting for ${part.name || 'guest'}’s camera…`;
+          } else if (!previewOk) {
+            message = part.isSelf
+              ? 'Camera stalled. Try Pause then Resume.'
+              : `${part.name || 'Guest'}’s camera stalled.`;
+          } else if (segStatus === 'undetected') {
+            message = part.isSelf
+              ? 'Move into frame so cutouts can see you'
+              : `${part.name || 'Guest'} isn’t visible in the cutout yet`;
+          }
+        }
+      }
+      for (const key of missingSinceRef.current.keys()) {
+        if (!seen.has(key)) missingSinceRef.current.delete(key);
+      }
+      setCameraHint((prev) => (prev === message ? prev : message));
+    }, 1500);
+    return () => {
+      clearInterval(id);
+      missingSinceRef.current.clear();
+    };
+  }, [split, modelState, sceneParticipantsRef]);
 
   const allVideoSources = useMemo(() => {
     const sources = [];
@@ -623,6 +692,7 @@ function StudioRoomComponent({
     connectionError ||
     decodeBlocked ||
     (!split && modelState !== 'ready') ||
+    cameraHint ||
     (shooting && shotIndex) ||
     (isLandscapeMobile && statusReadyText)
   );
@@ -810,17 +880,18 @@ function StudioRoomComponent({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
     >
-      {/* Hidden video container — kept in-viewport to prevent browser decoding suspension */}
+      {/* Hidden video container — kept unclipped in-viewport so mobile browsers keep decoding frames */}
       <div
         style={{
-          position: 'absolute',
-          width: '1px',
-          height: '1px',
+          position: 'fixed',
+          left: 0,
+          bottom: 0,
+          width: '2px',
+          height: '2px',
+          opacity: 0.001,
           overflow: 'hidden',
-          clip: 'rect(0, 0, 0, 0)',
-          clipPath: 'inset(50%)',
-          whiteSpace: 'nowrap',
           pointerEvents: 'none',
+          zIndex: 0,
         }}
         aria-hidden="true"
       >
@@ -980,6 +1051,9 @@ function StudioRoomComponent({
                     </>
                   )}
                 </div>
+              )}
+              {cameraHint && (split || modelState === 'ready') && (
+                <p role="status" className="studio-seg-status studio-camera-hint">{cameraHint}</p>
               )}
               {shooting && shotIndex && (
                 <motion.div

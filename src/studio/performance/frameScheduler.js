@@ -15,15 +15,43 @@ export function createFrameScheduler(render) {
 
   function watch(video) {
     const native = !!(video.requestVideoFrameCallback && video.cancelVideoFrameCallback);
-    let callback = null, previous;
+    let callback = null, watchdog = null, previous, previousStamp;
     const info = { frameId: 0, lastFrameAt: performance.now() };
+    const readStamp = () => video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
+    const clearWatchdog = () => {
+      if (watchdog !== null) {
+        clearTimeout(watchdog);
+        watchdog = null;
+      }
+    };
+    const armWatchdog = () => {
+      if (!native || disposed || document.hidden || !videos.has(video)) return;
+      clearWatchdog();
+      // Recover if a mobile browser throttles requestVideoFrameCallback on a
+      // camera or multi-peer video stream while frames are still decoded.
+      watchdog = setTimeout(() => {
+        watchdog = null;
+        if (disposed || document.hidden || !videos.has(video)) return;
+        const stamp = readStamp();
+        if (video.readyState >= 2 && video.videoWidth > 0 && !video.paused) {
+          if (stamp !== previousStamp) {
+            previousStamp = stamp;
+            info.frameId++;
+            info.lastFrameAt = performance.now();
+          }
+          request();
+        }
+        armWatchdog();
+      }, 1000);
+    };
     const frame = () => {
       callback = null;
       if (disposed || document.hidden || !videos.has(video)) return;
       // Older browsers get a bounded poll for new decoded frames.
-      const stamp = native ? null : video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
+      const stamp = native ? null : readStamp();
       if (native || stamp !== previous) {
         previous = stamp;
+        previousStamp = native ? readStamp() : stamp;
         info.frameId++;
         info.lastFrameAt = performance.now();
         request();
@@ -33,8 +61,10 @@ export function createFrameScheduler(render) {
     function start() {
       if (callback !== null || document.hidden) return;
       callback = native ? video.requestVideoFrameCallback(frame) : setTimeout(frame, 33);
+      armWatchdog();
     }
     function stop() {
+      clearWatchdog();
       if (callback !== null) {
         if (native) video.cancelVideoFrameCallback(callback);
         else clearTimeout(callback);

@@ -59,11 +59,11 @@ function getShadowSprite() {
 }
 
 
-export function cameraReady({ video, paused, lastFrameAt }) {
+export function cameraReady({ video, paused, lastFrameAt }, { maxStaleMs = 2000, allowMuted = false } = {}) {
   if (paused || !video?.videoWidth || !video.videoHeight || video.readyState < 2 || video.paused) return false;
-  if (lastFrameAt != null && performance.now() - lastFrameAt > 2000) return false;
+  if (lastFrameAt != null && performance.now() - lastFrameAt > maxStaleMs) return false;
   const track = video.srcObject?.getVideoTracks?.()[0];
-  return !track || (track.readyState === 'live' && track.enabled && !track.muted);
+  return !track || (track.readyState === 'live' && track.enabled && (allowMuted || !track.muted));
 }
 
 // Snapshot all sources before running the first inference. A slow model should
@@ -211,7 +211,7 @@ export class StudioCompositor {
       let cutout = null;
       if (photo) {
         cutout = photos[i];
-      } else if (cameraReady(part)) {
+      } else if (cameraReady(part, { maxStaleMs: 6000, allowMuted: part.isSelf })) {
         const result = segmentationManager.processParticipant(part.peerId, part.video, count,
           part.peerId === next, part.frameId);
         cutout = result.cutout;

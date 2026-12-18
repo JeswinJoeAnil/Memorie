@@ -100,4 +100,33 @@ describe('Studio connections', () => {
     manager._receiveCall(connection('later'));
     expect(manager.connections.size).toBe(0);
   });
+
+  it('rejects fresh simultaneous guest glare but accepts a fallback call when outgoing offer stalls', () => {
+    const guestMgr = new StudioMediaManager({
+      onMessage: vi.fn(), onStreamAdded: vi.fn(), onStreamRemoved: vi.fn(), onPeerGone: vi.fn(),
+    });
+    guestMgr.isHost = false;
+    guestMgr.hostId = 'host';
+    guestMgr.selfPeerId = 'aaa';
+    guestMgr.localStream = {};
+    guestMgr.peer = { disconnected: false, destroyed: true, call: vi.fn() };
+    guestMgr.reconcile([
+      { peerId: 'host', protocolVersion: 2 },
+      { peerId: 'aaa', protocolVersion: 2 },
+      { peerId: 'bbb', protocolVersion: 2 },
+    ]);
+    const outgoing = connection('bbb');
+    guestMgr._bindMedia(guestMgr._entry('bbb'), outgoing, false);
+    const earlyGlare = connection('bbb');
+    guestMgr._receiveCall(earlyGlare);
+    expect(earlyGlare.close).toHaveBeenCalledOnce();
+    expect(earlyGlare.answer).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(4500);
+    const fallback = connection('bbb');
+    guestMgr._receiveCall(fallback);
+    expect(fallback.answer).toHaveBeenCalledWith(guestMgr.localStream);
+    expect(outgoing.close).toHaveBeenCalledOnce();
+    guestMgr.destroy();
+  });
 });

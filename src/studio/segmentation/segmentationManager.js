@@ -121,8 +121,12 @@ export class SegmentationManager {
     for (const part of participants) {
       if (part.paused || !part.video?.videoWidth || part.video.readyState < 2) continue;
       const entry = this.participantState.get(part.peerId);
-      if (entry && entry.lastInferenceFrame === part.frameId && part.frameId != null) continue;
       const previous = entry?.lastSegmentTime ?? -Infinity;
+      // Avoid stalling forever on frameId 0 or a dark initial frame: only skip
+      // unchanged frames once the participant has a valid ready cutout.
+      if (entry && entry.status === 'ready' && entry.lastInferenceFrame === part.frameId && part.frameId != null) continue;
+      if (entry && entry.status !== 'ready' && entry.lastInferenceFrame === part.frameId && part.frameId != null &&
+          now - previous < Math.max(interval * 2, 500)) continue;
       if (now - previous >= interval && previous < earliest) {
         candidate = part.peerId;
         earliest = previous;
@@ -150,7 +154,8 @@ export class SegmentationManager {
       entry.lastInferenceFrame = frameId;
       const complete = () => {
         entry.cutoutFrame = null;
-        entry.maskTime = now;
+        // Measure mask freshness from completion time, not inference start time.
+        entry.maskTime = performance.now();
         entry.errors = 0;
         entry.status = entry.bounds?.detected ? 'ready' : 'undetected';
       };
@@ -170,7 +175,10 @@ export class SegmentationManager {
         } else complete();
       } catch { fail(); }
     }
-    if (entry.status !== 'ready' || now - entry.maskTime > Math.max(interval * 3, 500)) {
+    // With 3-4 participants sharing one worker on mobile, round-robin refresh
+    // exceeds 500ms; retain the last valid cutout until its next turn.
+    const maxStale = Math.max(interval * Math.max(1, count) * 3, 2500);
+    if (entry.status !== 'ready' || now - entry.maskTime > maxStale) {
       return { status: entry.status === 'ready' ? 'loading' : entry.status };
     }
     if (frameId == null || entry.cutoutFrame !== frameId) {
@@ -209,9 +217,13 @@ export class SegmentationManager {
         entry.history = new Float32Array(values.length);
         entry.rawBounds = null;
       }
+      const fx = Math.max(0, Math.min(width - 1, Math.round(frame.x * width / size)));
+      const fy = Math.max(0, Math.min(height - 1, Math.round(frame.y * height / size)));
       entry.frame = {
-        x: Math.round(frame.x * width / size), y: Math.round(frame.y * height / size),
-        w: Math.round(frame.w * width / size), h: Math.round(frame.h * height / size),
+        x: fx,
+        y: fy,
+        w: Math.max(1, Math.min(width - fx, Math.round(frame.w * width / size))),
+        h: Math.max(1, Math.min(height - fy, Math.round(frame.h * height / size))),
       };
       entry.image = buildSmoothMaskImageData(values, width, height, entry.history, entry.image, {
         temporalAlpha: photo || !entry.rawBounds?.detected ? 1 : this.config.temporalAlpha,
