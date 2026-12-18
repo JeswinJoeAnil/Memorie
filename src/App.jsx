@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Camera, Sparkles, Users } from 'lucide-react';
-import { ASSETS, BACKGROUNDS, customTemplates, filters, frames, stickers } from './constants/assets.js';
+import { ArrowLeft, Camera, Sparkles, Undo2, Users } from 'lucide-react';
+import { ASSETS, BACKGROUNDS, customTemplates, filters, frames } from './constants/assets.js';
 import { getPreviewPhotos, getStripPhotos } from './utils/stripPhotos.js';
 import { useBoothCamera } from './hooks/useBoothCamera.js';
 import { photoUrl, releasePhoto, rollUrls } from './utils/photoSources.js';
 import { Feature } from './components/Feature.jsx';
 import { clearDraft, loadDraft, saveDraft } from './utils/draftStorage.js';
-import { generateShuffleDecorations, triggerMagicFlashOnStrip } from './utils/shuffleDecorations.js';
+import { surpriseTemplate } from './utils/templates.js';
 import { getFormattedTimestamp } from './utils/timestamp.js';
 import { AmbientLayers } from './components/AmbientLayers.jsx';
 import { SiteChrome } from './components/SiteChrome.jsx';
 import { Hero } from './components/Hero.jsx';
 import { CameraBooth } from './components/CameraBooth.jsx';
 import { CameraEditor } from './components/CameraEditor.jsx';
-import { TemplateRail } from './components/TemplateRail.jsx';
+import { SurpriseButton, TemplateGallery } from './components/TemplateGallery.jsx';
 import { Footer } from './components/Footer.jsx';
 import { NotFound } from './components/NotFound.jsx';
 import { invitedRoomCode } from './utils/roomCode.js';
@@ -47,6 +47,7 @@ export default function App() {
   const [photoScales, setPhotoScales] = useState({});
   const [activeFilter, setActiveFilter] = useState(filters[0]);
   const [frame, setFrame] = useState(frames[0]);
+  const [shuffleUndo, setShuffleUndo] = useState(null);
   const [audioOn, setAudioOn] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const audioRef = useRef(null);
@@ -256,6 +257,7 @@ export default function App() {
       });
     }
     if (frame.type === 'custom' && frame.slots !== nextMode) setFrame(frames[0]);
+    setShuffleUndo(null);
     setMode(nextMode);
   }, [captured.length, mode, frame]);
 
@@ -282,46 +284,29 @@ export default function App() {
     });
   }, [camera.request]);
 
-  const [shuffleUndo, setShuffleUndo] = useState(null);
-
-  const handleShuffle = useCallback(() => {
-    /* Save current state for undo */
-    setShuffleUndo({
-      frame,
-      filter: activeFilter,
-      accent,
-      decorations: [...decorations],
-    });
-
-    const randomFrame = frames[Math.floor(Math.random() * frames.length)];
-    setFrame(randomFrame);
-
-    const randomFilter = filters[Math.floor(Math.random() * filters.length)];
-    setActiveFilter(randomFilter);
-
-    const accents = ['#ff5aaf', '#5ac8ff', '#b45aff', '#5aff8c', '#ffea5a', '#111111'];
-    setAccent(accents[Math.floor(Math.random() * accents.length)]);
-
-    setDecorations(generateShuffleDecorations(stickers));
+  const selectFrame = useCallback((item) => {
+    setFrame(item);
     setActiveDecoId(null);
-    triggerMagicFlashOnStrip();
-  }, [frame, activeFilter, accent, decorations]);
+    setShuffleUndo(null);
+  }, []);
+
+  const handleShuffle = useCallback((collection) => {
+    const next = surpriseTemplate(mode, frame, shuffleUndo, collection);
+    setShuffleUndo(frame);
+    setFrame(next);
+    setActiveDecoId(null);
+  }, [mode, frame, shuffleUndo]);
 
   const handleUndoShuffle = useCallback(() => {
-    if (!shuffleUndo) return;
-    setFrame(shuffleUndo.frame);
-    setActiveFilter(shuffleUndo.filter);
-    setAccent(shuffleUndo.accent);
-    setDecorations(shuffleUndo.decorations);
-    setShuffleUndo(null);
-  }, [shuffleUndo]);
+    if (shuffleUndo) selectFrame(shuffleUndo);
+  }, [shuffleUndo, selectFrame]);
 
   const navigate = useCallback((page) => {
     const target = import.meta.env.BASE_URL + (page === 'editor' ? '?page=editor' : '');
     if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
     if (page === 'editor') loadEditor().catch(() => {}); // overlap the existing exit transition
     setCurrentPage(page);
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 
   useEffect(() => {
@@ -370,6 +355,7 @@ export default function App() {
     setFrame(prev => prev.type === 'custom' && prev.slots !== count ? frames[0] : prev);
     // Default slots to fill (crop) so strips look complete; users can switch
     // any slot to Fit (Uncrop) in Layout. Discard transforms from the previous roll.
+    setShuffleUndo(null);
     setMode(count);
     setFitSettings({});
     setPhotoScales({});
@@ -398,6 +384,12 @@ export default function App() {
       <span role="status">The Studio session has ended.</span>
       <button type="button" onClick={() => setStudioEnded(false)}>Dismiss</button>
     </div>
+  );
+
+  const gallery = (
+    <TemplateGallery key={mode} mode={mode} frame={frame} onSelect={selectFrame}
+      inEditor={currentPage === 'editor'} photos={currentPage === 'editor' ? stripPhotos : previewPhotos}
+      filter={selectedFilter} onShuffle={handleShuffle} onUndo={shuffleUndo ? handleUndoShuffle : null} />
   );
 
   return (
@@ -504,7 +496,7 @@ export default function App() {
                 setEditorTab={setEditorTab}
               />
             </section>
-            <TemplateRail frame={frame} setFrame={setFrame} photos={previewPhotos} filter={selectedFilter} accent={accent} mode={mode} compact />
+            {gallery}
             {captured.length > 0 && (
               <motion.div
                 className="go-to-editor-bar"
@@ -552,7 +544,8 @@ export default function App() {
             </header>
             {studioStatus}
 
-            <div className="editor-split">
+            {draftReady && captured.length > 0 && gallery}
+            <div id="strip-preview" tabIndex={-1} className="editor-split">
               {!draftReady ? <p role="status">Opening draft…</p> : captured.length === 0 ? (
                 <div className="editor-empty" role="status" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 20px', background: 'rgba(255,255,255,.7)', borderRadius: 16 }}>
                   <h2 style={{ margin: '0 0 8px' }}>No photos yet</h2>
@@ -564,7 +557,7 @@ export default function App() {
               ) : (
               <Feature label="the editor" load={loadEditor} onCancel={goToCapture}>
                 {({ PhotoResult, StripEditor, MemoryLab }) => <>
-              <div id="strip-preview" className="editor-strip-col">
+              <div className="editor-strip-col">
                 <div className="editor-strip-canvas">
                   {!stripComplete && (
                     <p role="status" style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#8e104d', background: '#ffe0ed', borderRadius: 12, padding: '8px 12px', margin: '0 0 12px' }}>
@@ -600,38 +593,27 @@ export default function App() {
               </div>
 
               <div className="editor-controls-col">
-                <div className="editor-controls-card">
-                  <div className="magic-shuffle-row">
-                    <button className="magic-btn" onClick={handleShuffle}>
-                      <span className="sparkle-icon">✦</span>
-                      MAGIC SHUFFLE
-                    </button>
-                    {shuffleUndo && (
-                      <button type="button" className="pill-button undo-btn" onClick={handleUndoShuffle}>
-                        ↩ Undo
-                      </button>
-                    )}
-                  </div>
+                <div className="editor-controls-card gallery-tools">
+                  <a href="#templates"><Sparkles size={17} /> Change template</a>
+                  <SurpriseButton frame={frame} onClick={handleShuffle} />
+                  <button className="gallery-undo" type="button" onClick={handleUndoShuffle}
+                    disabled={!shuffleUndo} aria-label="Undo template shuffle" title="Undo template shuffle">
+                    <Undo2 size={18} />
+                  </button>
                 </div>
 
-                <div className="editor-controls-card">
-                  <TemplateRail inEditor frame={frame} setFrame={setFrame} photos={previewPhotos} filter={selectedFilter} accent={accent} mode={mode} compact />
-                </div>
-
-                <div className="editor-controls-card">
-                  <CameraEditor
-                    activeFilter={activeFilter}
-                    setActiveFilter={setActiveFilter}
-                    grain={grain}
-                    setGrain={setGrain}
-                    lightLeak={lightLeak}
-                    setLightLeak={setLightLeak}
-                    vignette={vignette}
-                    setVignette={setVignette}
-                    editorTab={editorTab}
-                    setEditorTab={setEditorTab}
-                  />
-                </div>
+                <CameraEditor
+                  activeFilter={activeFilter}
+                  setActiveFilter={setActiveFilter}
+                  grain={grain}
+                  setGrain={setGrain}
+                  lightLeak={lightLeak}
+                  setLightLeak={setLightLeak}
+                  vignette={vignette}
+                  setVignette={setVignette}
+                  editorTab={editorTab}
+                  setEditorTab={setEditorTab}
+                />
 
                 <div className="editor-controls-card">
                   <StripEditor

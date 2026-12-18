@@ -116,7 +116,7 @@ function StripEditorComponent(props) {
       <div className="section-title" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {onShuffle ? (
-            <button type="button" className="strip-shuffle-wand" onClick={onShuffle} aria-label="Magic shuffle" title="Magic shuffle">
+            <button type="button" className="strip-shuffle-wand" onClick={() => onShuffle()} aria-label="Shuffle template" title="Shuffle template">
               <Wand2 size={18} />
             </button>
           ) : (

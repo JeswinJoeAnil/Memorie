@@ -116,8 +116,9 @@ async function workflow(page, cdp) {
   sample.shot = await action('.shutter-large:not(.burst-button)', '.go-to-editor-bar');
   sample.editor = await action('.editor-bar-btn', '.photo-result');
   sample.liveInEditor = await page.evaluate(() => Number(track.readyState === 'live'));
-  sample.switch = await action('.template-card:nth-child(2)', '.photo-result.frame-scrap');
-  await action('.template-card:first-child', '.photo-result.frame-korean');
+  await page.locator('.gallery-filters button', { hasText: "Classic" }).click();
+  sample.switch = await action('[data-template="scrap"]', '.photo-result.frame-scrap');
+  await action('[data-template="korean"]', '.photo-result.frame-korean');
   await page.waitForTimeout(350);
   sample.export = await action('.export-grid button', '.mobile-result-overlay img');
   const img = page.locator('.mobile-result-overlay img');

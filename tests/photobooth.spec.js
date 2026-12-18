@@ -465,6 +465,11 @@ test('responsive booth controls in portrait and landscape', async ({ page }) => 
       await page.setViewportSize({ width, height });
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const overflow = await page.evaluate(() => {
+        const booth = document.querySelector('#booth').getBoundingClientRect();
+        const gallery = document.querySelector('#templates').getBoundingClientRect();
+        if (Math.abs(booth.left - gallery.left) > 1 || Math.abs(booth.right - gallery.right) > 1) {
+          return ['Gallery edges do not align with the booth'];
+        }
         const selectors = '.start-button, .shutter-large, .mode-stack button, .camera-options button, .import-btn, .camera-stage';
         return [...document.querySelectorAll(selectors)].filter(node => {
           const rect = node.getBoundingClientRect();
@@ -473,5 +478,92 @@ test('responsive booth controls in portrait and landscape', async ({ page }) => 
       });
       expect(overflow, width + '×' + height).toEqual([]);
     }
+  }
+});
+
+test('gallery previews compatible frames and Surprise me preserves handmade edits', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('radio').nth(1).click();
+  const photo = await fixture();
+  await page.locator('#booth-file-upload').setInputFiles([photo, photo]);
+  const gallery = page.locator('.editor-page #templates');
+  const selected = gallery.locator('.template-card[aria-pressed=true]');
+  await expect(gallery.locator('.template-card')).toHaveCount(6);
+  await expect(gallery.locator('.template-card').first()).toHaveText('Cherry Vinyl');
+  await gallery.getByRole('button', { name: 'Use Cherry Vinyl template' }).click();
+  await expect(page.locator(preview)).toHaveCount(2);
+  await expect(gallery.locator('.gallery-side .gallery-print')).toHaveAttribute('data-ready', 'true');
+  await gallery.getByText('All', { exact: true }).click();
+  await expect(gallery.locator('.template-card-custom')).toHaveCount(7);
+  for (const card of await gallery.locator('.template-card-custom').all()) {
+    await expect(card.locator('.custom-template-slot img')).toHaveCount(2);
+  }
+  await gallery.getByText('Retro', { exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gallery.scrollIntoViewIfNeeded();
+  await expect(gallery.locator('.gallery-next')).toBeInViewport();
+  await gallery.locator('.gallery-next').click();
+  await expect(page.locator('.photo-result')).toBeInViewport();
+  await direct(page, '#strip-tab-stickers');
+  await direct(page, '.image-sticker-chip');
+  const sticker = page.locator('.drag-sticker');
+  await expect(sticker).toHaveCount(1);
+  await sticker.press('ArrowDown');
+  const placement = await sticker.evaluate(el => [el.style.left, el.style.top, el.querySelector('img').src]);
+  await page.locator('.gallery-tools a').click();
+  await gallery.locator('.gallery-surprise').click();
+  await expect(selected).not.toHaveText('Cherry Vinyl');
+  await gallery.getByRole('button', { name: 'Undo surprise' }).click();
+  await expect(selected).toHaveText('Cherry Vinyl');
+  for (const control of ['.gallery-surprise', '.gallery-tools .gallery-surprise', '.strip-shuffle-wand']) {
+    const previous = await selected.textContent();
+    await direct(page, control);
+    await expect(selected).not.toHaveText(previous);
+    await expect(sticker).toHaveCount(1);
+    expect(await sticker.evaluate(el => [el.style.left, el.style.top, el.querySelector('img').src])).toEqual(placement);
+    await expect(page.locator(preview)).toHaveCount(2);
+  }
+});
+
+test('Live Effects stays compact and retains selections across collapse and editing', async ({ page }) => {
+  await page.goto('./');
+  const card = page.locator('.camera-editor-card');
+  await expect(card).toBeVisible();
+  const camera = page.locator('.capture-card');
+  for (const width of [1241, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await camera.scrollIntoViewIfNeeded();
+    await expect(camera).toHaveCSS('opacity', '1');
+    await expect(card.locator('.filter-grid img')).toHaveCount(9);
+    const booth = await camera.boundingBox();
+    const effects = await card.boundingBox();
+    await expect.poll(async () => (await camera.boundingBox()).y).toBeCloseTo(effects.y, 0);
+    expect(effects.height).toBeCloseTo(booth.height, 0);
+    expect((await card.locator('.filter-grid button').first().boundingBox()).height).toBeGreaterThan(150);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toggle = card.getByRole('button', { name: 'Live Effects' });
+  const filter = card.getByRole('button', { name: 'Gold 200' });
+  await expect(card.locator('.filter-grid button')).toHaveCount(9);
+  expect((await card.boundingBox()).height).toBeLessThan(300);
+  await filter.click();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.locator('.effects-current')).toHaveText('Gold 200');
+  await expect.poll(async () => (await card.boundingBox()).height).toBeLessThan(75);
+  await toggle.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await card.getByText('Adjust').click();
+  await card.getByLabel('Grain').fill('64');
+  await page.locator('#booth-file-upload').setInputFiles(await fixture());
+  await direct(page, '.editor-bar-btn');
+  await expect(page.locator('.editor-page .camera-editor-card')).toBeVisible();
+  await expect(card.getByLabel('Grain')).toHaveValue('64');
+  await card.getByText('Filters').click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect((await card.boundingBox()).height).toBeLessThan(300);
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 });

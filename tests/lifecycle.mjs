@@ -53,10 +53,11 @@ try {
     }
     await click('.editor-bar-btn');
     await wait('.photo-result');
+    await page.locator('.gallery-filters button', { hasText: 'Classic' }).click();
     for (let j = 0; j < 3; j++) {
-      await click('.template-card:nth-child(2)');
+      await click('[data-template="scrap"]');
       await wait('.photo-result.frame-scrap');
-      await click('.template-card:first-child');
+      await click('[data-template="korean"]');
       await wait('.photo-result.frame-korean');
     }
     await click('.export-grid button');

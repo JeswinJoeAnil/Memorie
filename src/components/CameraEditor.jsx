@@ -1,73 +1,56 @@
 import { GradedPhoto } from './GradedPhoto.jsx';
 import { useNearViewport } from '../hooks/useNearViewport.js';
-import React, { memo } from 'react';
-import { motion } from 'framer-motion';
-import { Move, Sparkles, Wand2 } from 'lucide-react';
+import React, { memo, useId, useState } from 'react';
+import { Check, ChevronDown, Sparkles } from 'lucide-react';
 import { filters } from '../constants/assets.js';
 import { Slider } from './Slider.jsx';
 
-function CameraEditorComponent(props) {
+function CameraEditorComponent({
+  activeFilter, setActiveFilter, grain, setGrain, lightLeak, setLightLeak,
+  vignette, setVignette, editorTab, setEditorTab,
+}) {
   const [ref, near] = useNearViewport();
-  const {
-    activeFilter,
-    setActiveFilter,
-    grain,
-    setGrain,
-    lightLeak,
-    setLightLeak,
-    vignette,
-    setVignette,
-    editorTab,
-    setEditorTab,
-  } = props;
-
-  const tabs = [
-    { id: 'filters', icon: Wand2, label: 'Filters' },
-    { id: 'adjust', icon: Move, label: 'Adjust' },
-  ];
+  const [expanded, setExpanded] = useState(true);
+  const panelId = useId();
 
   return (
-    <motion.section ref={ref} className="booth-card camera-editor-card" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: 'spring', delay: 0.08 }}>
-      <div className="section-title"><Sparkles size={18} /><span>Live Effects</span></div>
-      <div className="tool-tabs" role="tablist" aria-label="Live effect controls">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={editorTab === tab.id}
-            className={editorTab === tab.id ? 'active' : ''}
-            onClick={() => setEditorTab(tab.id)}
-          >
-            <tab.icon size={20} />
-            <span>{tab.label}</span>
-          </button>
-        ))}
+    <section ref={ref} className="booth-card camera-editor-card" aria-label="Live effects">
+      <div className="effects-header">
+        <button type="button" className="effects-toggle" aria-expanded={expanded}
+          aria-controls={panelId} onClick={() => setExpanded(open => !open)}>
+          <Sparkles size={16} />
+          Live Effects
+          <ChevronDown size={16} />
+        </button>
+        {expanded ? (
+          <div className="effects-switch" role="group" aria-label="Live effect controls">
+            <button type="button" aria-pressed={editorTab === 'filters'} onClick={() => setEditorTab('filters')}>Filters</button>
+            <button type="button" aria-pressed={editorTab === 'adjust'} onClick={() => setEditorTab('adjust')}>Adjust</button>
+          </div>
+        ) : <span className="effects-current">{activeFilter.name}</span>}
       </div>
-
-      <div className="editor-tab-content">
-        {editorTab === 'filters' && (
-          <>
-            <div className="filter-grid">
-              {filters.map((f) => (
-                <button key={f.id} type="button" className={activeFilter.id === f.id ? 'active' : ''} onClick={() => setActiveFilter(f)} aria-pressed={activeFilter.id === f.id}>
-                  {near ? <GradedPhoto src={f.preview} filter={f} previewSize={240} alt="" aria-hidden="true" /> : <img alt="" aria-hidden="true" />}
+      <div id={panelId} className="effects-drawer" inert={!expanded}>
+        <div>
+          {editorTab === 'filters' ? (
+            <div className="filter-grid" role="group" aria-label="Filters">
+              {filters.map(f => (
+                <button key={f.id} type="button" onClick={() => setActiveFilter(f)} aria-pressed={activeFilter.id === f.id}>
+                  {near && <GradedPhoto src={f.preview} filter={f} previewSize={240} alt="" />}
                   <span>{f.name}</span>
+                  {activeFilter.id === f.id && <Check size={15} strokeWidth={3} />}
                 </button>
               ))}
             </div>
-            <p className="panel-hint">Live filters apply instantly to the camera feed</p>
-          </>
-        )}
-        {editorTab === 'adjust' && (
-          <div className="slider-list">
-            <Slider label="Grain" value={grain} setValue={setGrain} />
-            <Slider label="Light Leak" value={lightLeak} setValue={setLightLeak} />
-            <Slider label="Vignette" value={vignette} setValue={setVignette} />
-          </div>
-        )}
+          ) : (
+            <div className="slider-list">
+              <Slider label="Grain" value={grain} setValue={setGrain} />
+              <Slider label="Light Leak" value={lightLeak} setValue={setLightLeak} />
+              <Slider label="Vignette" value={vignette} setValue={setVignette} />
+            </div>
+          )}
+        </div>
       </div>
-    </motion.section>
+    </section>
   );
 }
 
