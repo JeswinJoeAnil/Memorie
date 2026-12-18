@@ -68,7 +68,7 @@ try {
   await page.waitForFunction(() => window.exerciseStrip);
   console.log('Browser', browser.version());
   const previews = {};
-  for (const id of ['korean', 'scrap', 'magazine', 'doodle', 'custom-memorie-dark', 'custom-ribbon']) {
+  for (const id of ['korean', 'scrap', 'magazine', 'doodle', 'custom-gingham-wave', 'custom-ribbon']) {
     previews[id] = await comparePreview(page, id);
   }
   console.log('Mean absolute RGB error vs preview (0–255)', previews);

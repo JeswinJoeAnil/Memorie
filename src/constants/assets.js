@@ -3,8 +3,6 @@ const modules = import.meta.glob('../../assets/{photos,filters,stickers,misc,aud
   eager: true, import: 'default', query: '?url&no-inline',
 });
 import boothPreview from '../../assets/photos/y2k-green.webp?booth-preview';
-import capturingMomentsOverlay from '../../assets/templates/capturing-moments.png';
-import template2Overlay from '../../assets/templates/2.png';
 
 // ── New template overlays ──
 import ribbonOverlay from '../../assets/templates/1-photo-ribbon.png';
@@ -28,19 +26,6 @@ for (const [path, url] of Object.entries(modules)) {
 }
 
 // Register custom template overlays eagerly (so asset() returns hashed URL synchronously)
-assetMap.set('templates/capturing-moments.png', capturingMomentsOverlay);
-assetMap.set('capturing-moments.png', capturingMomentsOverlay);
-assetMap.set('templates/2.png', template2Overlay);
-assetMap.set('2.png', template2Overlay);
-// Keep legacy aliases for backwards-compat
-assetMap.set('templates/memorie-dark.png', template2Overlay);
-assetMap.set('memorie-dark.png', template2Overlay);
-assetMap.set('templates/template with 3 image slots.png', capturingMomentsOverlay);
-assetMap.set('template with 3 image slots.png', capturingMomentsOverlay);
-assetMap.set('templates/2nd temp with 3 img slots.png', template2Overlay);
-assetMap.set('2nd temp with 3 img slots.png', template2Overlay);
-
-// ── Register new template overlays ──
 assetMap.set('templates/1-photo-ribbon.png', ribbonOverlay);
 assetMap.set('1-photo-ribbon.png', ribbonOverlay);
 assetMap.set('templates/2-photo-cherry-vinyl.png', cherryVinylOverlay);
@@ -256,36 +241,6 @@ export const frames = [
  * Slot coordinates are normalized (0–1) relative to the template image dimensions.
  */
 export const customTemplates = [
-  // ── Existing templates ──
-  {
-    id: 'custom-capturing-moments',
-    name: 'Capturing Moments',
-    type: 'custom',
-    slots: 3,
-    image: capturingMomentsOverlay,
-    imagePath: 'templates/capturing-moments.png',
-    aspectRatio: 793 / 1983,
-    photoSlots: [
-      { x: 0.166674, y: 0.222390, w: 0.662864, h: 0.175492 },
-      { x: 0.174250, y: 0.422088, w: 0.651501, h: 0.177005 },
-      { x: 0.162886, y: 0.614221, w: 0.662864, h: 0.152799 },
-    ],
-  },
-  {
-    id: 'custom-memorie-dark',
-    name: 'Memorie+ Dark',
-    type: 'custom',
-    slots: 3,
-    image: template2Overlay,
-    imagePath: 'templates/2.png',
-    aspectRatio: 941 / 1672,
-    photoSlots: [
-      { x: 0.342829, y: 0.065525, w: 0.431892, h: 0.240892, rot: 5.46 },
-      { x: 0.290928, y: 0.335376, w: 0.438670, h: 0.256504, rot: 6.19 },
-      { x: 0.242563, y: 0.620152, w: 0.441403, h: 0.231803, rot: 6.35 },
-    ],
-  },
-
   // ── 1-photo templates ──
   {
     id: 'custom-ribbon',
