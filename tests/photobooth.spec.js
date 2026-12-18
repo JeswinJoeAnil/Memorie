@@ -567,3 +567,99 @@ test('Live Effects stays compact and retains selections across collapse and edit
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 });
+
+test('custom stickers lead the picker and styled captions survive export and reload', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('radio').first().click();
+  await page.locator('#booth-file-upload').setInputFiles(await fixture());
+  await direct(page, '#strip-tab-stickers');
+  const categories = page.locator('.sticker-category h3');
+  await expect(categories.first()).toHaveText('Custom');
+  await expect(categories).toHaveText(['Custom', 'Y2K Pop', 'Cute Cutouts', 'Aesthetic Mix', 'Retro Booth']);
+  await expect(page.locator('.sticker-chip img[src*="premium_"]')).toHaveCount(0);
+  await direct(page, '#strip-tab-text');
+  await direct(page, '.add-text-btn');
+  await page.getByLabel('Caption', { exact: true }).fill('Best day');
+  const caption = page.locator('.photo-result .caption-art');
+  const controls = page.locator('.caption-controls');
+  for (const name of ['Neon', 'Tape', 'Echo', 'Stamp', 'Pop', 'Arcade']) {
+    await controls.getByRole('button', { name, exact: true }).click();
+    await expect(caption).toHaveAttribute('data-design', name);
+  }
+  await controls.getByRole('button', { name: 'Orbitron' }).click();
+  await expect(caption).toHaveCSS('font-family', 'Orbitron');
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('700 30px Orbitron'))).toBe(true);
+  expect((await download(page, 'PNG')).format).toBe('png');
+  await page.reload();
+  await expect(caption).toHaveText('Best day');
+  await expect(caption).toHaveAttribute('data-design', 'Arcade');
+  await expect(caption).toHaveCSS('font-family', 'Orbitron');
+});
+
+test('mobile selection tools stay outside the print for captions and stickers', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('./');
+  await page.getByRole('radio').first().click();
+  await page.locator('#booth-file-upload').setInputFiles(await fixture());
+  const bar = page.locator('.selection-bar');
+  for (const [type, selector] of [['text', '.add-text-btn'], ['sticker', '.image-sticker-chip']]) {
+    await direct(page, '#strip-tab-' + (type === 'text' ? 'text' : 'stickers'));
+    await direct(page, selector);
+    if (type === 'text') {
+      await expect(page.locator('.drag-sticker')).toHaveCount(0);
+      await page.getByLabel('Caption', { exact: true }).fill('Hello');
+    }
+    const item = page.locator('.drag-sticker');
+    await expect(item.locator('.selection-corner')).toHaveCount(4);
+    await expect(item.locator('.selection-frame')).toHaveCSS('border-top-style', 'dashed');
+    await expect(item).toHaveCSS('outline-style', 'none');
+    await expect(item.locator('button')).toHaveCount(0);
+    await expect(bar.locator('button')).toHaveCount(6);
+    await bar.scrollIntoViewIfNeeded();
+    const print = await page.locator('.photo-result').boundingBox();
+    for (const button of await bar.locator('button').all()) {
+      const rect = await button.boundingBox();
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      expect(rect.y).toBeGreaterThanOrEqual(print.y + print.height);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(320);
+    }
+    await item.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const handle = item.locator('.selection-rotate');
+    const center = await item.boundingBox();
+    const rotation = await handle.boundingBox();
+    expect(rotation.width).toBeCloseTo(44, 0);
+    const cx = center.x + center.width / 2;
+    const cy = center.y + center.height / 2;
+    const top = rotation.y + rotation.height / 2;
+    await page.mouse.move(cx, top);
+    await page.mouse.down();
+    await page.mouse.move(cx + cy - top, cy, { steps: 5 });
+    await expect.poll(() => item.evaluate(el => el.style.transform)).toContain('90deg');
+    await page.mouse.move(cx, top, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(() => item.evaluate(el => el.style.transform)).not.toContain('90deg');
+    for (const corner of await item.locator('.selection-corner').all()) {
+      const before = await item.boundingBox();
+      const rect = await corner.boundingBox();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + (x < before.x + before.width / 2 ? -5 : 5), y + (y < before.y + before.height / 2 ? -5 : 5));
+      await page.mouse.up();
+      await expect.poll(async () => (await item.boundingBox()).width).toBeGreaterThan(before.width);
+    }
+    await bar.getByLabel('Make larger').click();
+    await bar.getByLabel('Rotate right').click();
+    await expect.poll(() => item.evaluate(el => el.style.transform)).toContain('15deg');
+    await bar.getByLabel('Done').click();
+    await expect(bar).toHaveCount(0);
+    await expect(item.locator('.selection-frame')).toHaveCount(0);
+    await item.focus();
+    await bar.getByLabel('Delete ' + type).click();
+    await expect(item).toHaveCount(0);
+  }
+});

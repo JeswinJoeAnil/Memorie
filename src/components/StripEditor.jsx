@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect } from 'react';
+import React, { memo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
   Image as ImageIcon,
@@ -9,22 +9,13 @@ import {
   Wand2,
 } from 'lucide-react';
 import { asset, stickerCategories, BACKGROUNDS } from '../constants/assets.js';
+import { CaptionControls, defaultDesign } from './CaptionControls.jsx';
 import { Slider } from './Slider.jsx';
 
 function StickerImg({ name }) {
   const src = asset(name);
   if (!src) return <span aria-hidden="true" style={{ fontSize: 11, opacity: 0.6 }}>…</span>;
   return <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={(e) => { e.target.style.display = 'none'; }} />;
-}
-
-let captionFontsInjected = false;
-function loadCaptionFonts() {
-  if (captionFontsInjected || typeof document === 'undefined') return;
-  captionFontsInjected = true;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Permanent+Marker&family=Pacifico&family=Indie+Flower&family=Gloria+Hallelujah&family=Patrick+Hand&family=Amatic+SC:wght@400;700&family=Shadows+Into+Light&family=Satisfy&family=Gochi+Hand&family=Handlee&family=Coming+Soon&display=swap';
-  document.head.appendChild(link);
 }
 
 function StripEditorComponent(props) {
@@ -63,15 +54,9 @@ function StripEditorComponent(props) {
 
   const activeDeco = decorations.find(d => d.id === activeDecoId);
 
-  useEffect(() => {
-    if (stripTab === 'text' || activeDeco?.type === 'text') {
-      loadCaptionFonts();
-    }
-  }, [stripTab, activeDeco?.type]);
-
   const handleAddText = useCallback(() => {
     const newId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setDecorations(prev => [...prev, { id: newId, type: 'text', content: 'New Text', x: 50, y: 50, rotation: 0, scaleX: 1, scaleY: 1, font: 'Inter', color: '#ffffff', bgColor: '#ff5aaf', showBg: true }]);
+    setDecorations(prev => [...prev, { id: newId, type: 'text', content: '', x: 50, y: 82, rotation: 0, scaleX: 1, scaleY: 1, ...defaultDesign }]);
     setActiveDecoId(newId);
   }, [setActiveDecoId, setDecorations]);
 
@@ -179,29 +164,7 @@ function StripEditorComponent(props) {
         {stripTab === 'text' && (
           <div className="text-row" id="strip-panel-text" role="tabpanel" aria-labelledby="strip-tab-text">
             {activeDeco && activeDeco.type === 'text' ? (
-              <div className="text-controls" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                <label><span>Caption</span><input value={activeDeco.content} onChange={(e) => updateActiveDeco({ content: e.target.value })} placeholder="Lovely day..." /></label>
-                <div className="text-options" style={{ display: 'flex', gap: '12px' }}>
-                  <label style={{ flex: 1 }}><span>Font</span>
-                    <select value={activeDeco.font} onChange={(e) => updateActiveDeco({ font: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--muted)', background: 'transparent' }}>
-                      <option value="Pacifico">Pacifico (Cute Script)</option>
-                      <option value="Caveat">Caveat (Handwritten)</option>
-                      <option value="Indie Flower">Indie Flower</option>
-                      <option value="Gloria Hallelujah">Gloria (Playful)</option>
-                      <option value="Patrick Hand">Patrick Hand</option>
-                      <option value="Amatic SC">Amatic (Tall)</option>
-                      <option value="Shadows Into Light">Shadows</option>
-                      <option value="Satisfy">Satisfy (Elegant)</option>
-                      <option value="Gochi Hand">Gochi (Sweet)</option>
-                      <option value="Handlee">Handlee</option>
-                      <option value="Coming Soon">Coming Soon</option>
-                      <option value="Permanent Marker">Marker</option>
-                      <option value="Inter">Classic Inter</option>
-                    </select>
-                  </label>
-                  <label><span>Color</span><input type="color" value={activeDeco.color} onChange={(e) => updateActiveDeco({ color: e.target.value })} /></label>
-                </div>
-              </div>
+              <CaptionControls deco={activeDeco} update={updateActiveDeco} />
             ) : (
               <button type="button" className="pill-button add-text-btn" onClick={handleAddText} style={{ width: '100%' }}>Add caption</button>
             )}

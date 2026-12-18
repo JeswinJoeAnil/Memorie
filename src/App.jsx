@@ -58,6 +58,14 @@ export default function App() {
   const [resultImage, setResultImage] = useState(null);
   const [decorations, setDecorations] = useState([]);
   const [activeDecoId, setActiveDecoId] = useState(null);
+
+  // Empty captions are editable only while selected. Never leave invisible layers.
+  useEffect(() => {
+    setDecorations(items => {
+      const keep = item => item.id === activeDecoId || item.type !== 'text' || item.content.trim();
+      return items.every(keep) ? items : items.filter(keep);
+    });
+  }, [activeDecoId]);
   const [doodlePaths, setDoodlePaths] = useState([]);
   const [doodleBrush, setDoodleBrush] = useState({ color: '#ff5aaf', size: 6, shadow: 0 });
   const [accent, setAccent] = useState('#ff5aaf');
@@ -180,7 +188,7 @@ export default function App() {
       saved = true;
       saveDraft({
         captured: captured.slice(0, 6), mode, frameId: frame.id, filterId: activeFilter.id, timestamp,
-        decorations, doodlePaths,
+        decorations: decorations.filter(item => item.type !== 'text' || item.content.trim()), doodlePaths,
         fitSettings, photoScales, stripBackground, accent, zoom, rotation, grain, lightLeak, vignette, doodleBrush,
       }).then(() => setStorageWarning('')).catch(() => setStorageWarning('Draft could not be saved. Check device storage or download your strip before leaving.'));
     };
@@ -556,7 +564,7 @@ export default function App() {
                 </div>
               ) : (
               <Feature label="the editor" load={loadEditor} onCancel={goToCapture}>
-                {({ PhotoResult, StripEditor, MemoryLab }) => <>
+                {({ PhotoResult, StripEditor, MemoryLab, SelectionBar }) => <>
               <div className="editor-strip-col">
                 <div className="editor-strip-canvas">
                   {!stripComplete && (
@@ -590,6 +598,8 @@ export default function App() {
                     capturedAnimations={capturedAnimations}
                   />
                 </div>
+                <SelectionBar decorations={decorations} activeId={activeDecoId}
+                  setDecorations={setDecorations} setActiveDecoId={setActiveDecoId} />
               </div>
 
               <div className="editor-controls-col">

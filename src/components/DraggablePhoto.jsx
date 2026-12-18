@@ -82,7 +82,6 @@ function DraggablePhotoComponent({
           deco={{ scaleX: scale.x ?? 1, scaleY: scale.y ?? 1, rotation: rotation + (index % 2 ? 1.5 : -1.2) }}
           onScale={({ scaleX, scaleY }) => onScale({ x: scaleX, y: scaleY })}
           elementRef={elementRef}
-          hideDelete
         />
       )}
     </motion.div>

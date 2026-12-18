@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useRef, useState } from 'react';
+import { Caption } from './CaptionControls.jsx';
 import { motion } from 'framer-motion';
 import { asset } from '../constants/assets.js';
 import { DecoHandles, resizedScale } from './DecoHandles.jsx';
@@ -9,14 +10,17 @@ function DecoImage({ name }) {
   return <img src={src} alt="" onError={(e) => { e.target.style.display = 'none'; }} style={{ width: name.startsWith('premium_') ? 48 : 100, display: 'block', pointerEvents: 'none' }} draggable="false" />;
 }
 
-export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations, isActive, setActiveDecoId }) {
-  const elementRef = useRef(null);
+export const DraggableDeco = memo(function DraggableDeco({ deco, previewScale, setDecorations, isActive, setActiveDecoId }) {
   const [isDragging, setIsDragging] = useState(false);
   const drag = useRef(null);
+  const elementRef = useRef(null);
+  const handles = isActive && (
+    <DecoHandles deco={deco} elementRef={elementRef} previewScale={previewScale} setDecorations={setDecorations} />
+  );
   const onPointerDown = () => setActiveDecoId(deco.id);
 
   const handlePointerDown = e => {
-    if (drag.current || e.button !== 0 || e.target.closest('.deco-handle, .deco-corner')) return;
+    if (drag.current || e.button !== 0) return;
     const parent = e.currentTarget.closest('.decorations-layer').getBoundingClientRect();
     if (!parent.width || !parent.height) return;
     onPointerDown(e);
@@ -42,7 +46,9 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
   const handleKeyDown = useCallback((e) => {
     if (e.target !== e.currentTarget) return;
     const step = e.shiftKey ? 5 : 1;
-    if (e.key === 'ArrowLeft') {
+    if (e.key === 'Escape') {
+      setActiveDecoId(null);
+    } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, x: Math.max(0, d.x - step) } : d));
     } else if (e.key === 'ArrowRight') {
@@ -57,6 +63,7 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       setDecorations(prev => prev.filter(d => d.id !== deco.id));
+      setActiveDecoId(null);
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault();
       setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, scaleX: resizedScale(d.scaleX, 1.1), scaleY: resizedScale(d.scaleY, 1.1) } : d));
@@ -70,7 +77,7 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
       e.preventDefault();
       setDecorations(prev => prev.map(d => d.id === deco.id ? { ...d, rotation: (d.rotation || 0) + 15 } : d));
     }
-  }, [deco.id, setDecorations]);
+  }, [deco.id, setDecorations, setActiveDecoId]);
 
   const style = {
     position: 'absolute',
@@ -85,8 +92,8 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
     cursor: isDragging ? 'grabbing' : 'grab',
     pointerEvents: 'auto',
     touchAction: 'none',
-    transition: 'box-shadow 0.2s ease',
-    boxShadow: isActive ? '0 0 0 2px var(--accent), 0 4px 12px rgba(0,0,0,0.15)' : 'none',
+    opacity: isDragging ? 0.6 : 1,
+    transition: 'opacity .12s ease',
     borderRadius: '8px',
   };
 
@@ -94,11 +101,10 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
   const ariaLabel = deco.type === 'text' ? `Text decoration: ${deco.content}. Use arrow keys to move, Delete to remove.` : `Sticker: ${deco.content}. Use arrow keys to move, Delete to remove.`;
 
   if (deco.type === 'text') {
-    const bgStyle = deco.showBg !== false ? { background: deco.bgColor || '#ff5aaf', padding: '8px 16px', borderRadius: '99px' } : { background: 'transparent', padding: 0 };
+    if (!deco.content.trim()) return null;
     return (
       <motion.div
-        className={className}
-        ref={elementRef}
+        ref={elementRef} className={className}
         data-deco-id={deco.id}
         tabIndex={0}
         role="group"
@@ -108,21 +114,19 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
         onKeyDown={handleKeyDown}
         onPointerMove={handlePointerMove}
         onLostPointerCapture={handleDragEnd}
-        style={{ ...style, color: deco.color, fontFamily: deco.font, boxShadow: 'none', textShadow: '0 2px 8px rgba(0,0,0,0.1)', ...bgStyle }}
+        style={{ ...style, padding: 0, background: 'transparent', boxShadow: 'none', maxWidth: '90%', whiteSpace: 'normal' }}
         onPointerDown={handlePointerDown}
-        whileTap={{ scale: 1.05 }}
         transition={{ type: 'tween', duration: 0 }}
       >
-        {deco.content}
-        {isActive && <DecoHandles deco={deco} setDecorations={setDecorations} elementRef={elementRef} />}
+        <Caption deco={deco} />
+        {handles}
       </motion.div>
     );
   }
   const bgStyle = deco.showBg !== false ? { background: deco.bgColor || '#ff5aaf', padding: deco.isImage ? '8px' : '8px 16px', borderRadius: deco.isImage ? '12px' : '99px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' } : { background: 'transparent', padding: 0 };
   return (
     <motion.div
-      className={className}
-      ref={elementRef}
+      ref={elementRef} className={className}
       data-deco-id={deco.id}
       data-sticker-shadow={deco.showBg !== false}
       tabIndex={0}
@@ -135,11 +139,10 @@ export const DraggableDeco = memo(function DraggableDeco({ deco, setDecorations,
       onLostPointerCapture={handleDragEnd}
       style={{ ...style, ...bgStyle, color: deco.showBg !== false ? '#fff' : 'inherit' }}
       onPointerDown={handlePointerDown}
-      whileTap={{ scale: (deco.scale ?? 1) * 1.05 }}
       transition={{ type: 'tween', duration: 0 }}
     >
       {deco.isImage ? <DecoImage name={deco.content} /> : deco.content}
-      {isActive && <DecoHandles deco={deco} setDecorations={setDecorations} elementRef={elementRef} />}
+      {handles}
     </motion.div>
   );
 });

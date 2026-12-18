@@ -163,7 +163,7 @@ function PhotoResultComponent({
 
           <div className="decorations-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 22 }}>
             {decorations.map(deco => (
-              <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
+              <DraggableDeco previewScale={scale} key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
             ))}
           </div>
         </div>
@@ -247,7 +247,7 @@ function PhotoResultComponent({
 
         <div className="decorations-layer" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 22 }}>
           {decorations.map(deco => (
-            <DraggableDeco key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
+            <DraggableDeco previewScale={scale} key={`${deco.id}-${deco.dragKey || 0}`} deco={deco} setDecorations={setDecorations} isActive={activeDecoId === deco.id} setActiveDecoId={setActiveDecoId} />
           ))}
         </div>
         <div className="tape tape-a" />

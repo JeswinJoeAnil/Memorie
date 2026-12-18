@@ -1,11 +1,11 @@
 import React, { useRef } from 'react';
-import { ArrowLeftRight, ArrowUpDown, RotateCw, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpDown, RotateCw, Sparkles } from 'lucide-react';
 
 export function resizedScale(scale = 1, ratio) {
   return Math.sign(scale || 1) * Math.max(0.1, Math.min(10, Math.abs(scale) * ratio));
 }
 
-export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = false, onScale }) {
+export function DecoHandles({ deco, setDecorations, elementRef, previewScale = 1, onScale }) {
   const active = useRef(null);
 
   const update = changes => {
@@ -25,9 +25,9 @@ export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = fal
     function measure(clientX, clientY) {
       const dx = clientX - x;
       const dy = clientY - y;
+      if (operation === 'rotate') return Math.atan2(dy, dx) * 180 / Math.PI;
       if (operation === 'width') return Math.abs(dx * cos - dy * sin);
       if (operation === 'height') return Math.abs(dx * sin + dy * cos);
-      if (operation === 'rotate') return Math.atan2(dy, dx) * 180 / Math.PI;
       return Math.hypot(dx, dy);
     }
     active.current = {
@@ -43,8 +43,8 @@ export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = fal
     e.stopPropagation();
     const current = start.measure(e.clientX, e.clientY);
     if (start.operation === 'rotate') {
-      const delta = (current - start.start + 540) % 360 - 180;
-      update({ rotation: start.rotation + delta });
+      const degrees = Math.round(start.rotation + current - start.start);
+      update({ rotation: ((degrees % 360 + 540) % 360) - 180 });
       return;
     }
     const ratio = current / Math.max(1, start.start);
@@ -62,9 +62,8 @@ export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = fal
         if (active.current?.id === e.pointerId) active.current = null;
       },
       onClick: e => {
-        if (e.detail !== 0) return;
+        if (operation === 'rotate' || e.detail !== 0) return;
         e.stopPropagation();
-        if (operation === 'rotate') return update({ rotation: (deco.rotation || 0) + 15 });
         const factor = e.shiftKey ? 1 / 1.1 : 1.1;
         update({
           scaleX: resizedScale(deco.scaleX, operation === 'height' ? 1 : factor),
@@ -74,10 +73,26 @@ export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = fal
     };
   }
 
-  const handleDelete = e => {
-    e.stopPropagation();
-    setDecorations(prev => prev.filter(d => d.id !== deco.id));
-  };
+
+  if (!onScale) {
+    // Cancel both transforms so small strips and stretched captions keep usable targets.
+    const sx = Math.abs(deco.scaleX || 1) * previewScale;
+    const sy = Math.abs(deco.scaleY || 1) * previewScale;
+    return (
+      <div className="selection-frame" aria-hidden="true" style={{
+        width: `calc(${sx * 100}% + 10px)`,
+        height: `calc(${sy * 100}% + 10px)`,
+        transform: `translate(-50%, -50%) scale(${Math.sign(deco.scaleX || 1) / sx}, ${Math.sign(deco.scaleY || 1) / sy})`,
+      }}>
+        <div className="selection-rotate" title="Drag to rotate" {...controls('rotate')}>
+          <RotateCw size={24} strokeWidth={2.4} />
+        </div>
+        {['top-left', 'top-right', 'bottom-left', 'bottom-right'].map(corner => (
+          <div key={corner} className={`selection-corner ${corner}`} {...controls('both')} />
+        ))}
+      </div>
+    );
+  }
 
   const invScale = {
     scale: `${1 / (deco.scaleX || 1)} ${1 / (deco.scaleY || 1)}`,
@@ -85,12 +100,6 @@ export function DecoHandles({ deco, setDecorations, elementRef, hideDelete = fal
 
   return (
     <>
-      {!hideDelete && <button type="button" aria-label="Remove" className="deco-handle delete-handle" data-tip="Remove" onClick={handleDelete} style={invScale}>
-        <Trash2 size={11} />
-      </button>}
-      {!hideDelete && <button type="button" aria-label="Rotate" className="deco-handle rotate-handle" data-tip="Rotate" {...controls('rotate')} style={invScale}>
-        <RotateCw size={13} />
-      </button>}
       <button type="button" aria-label="Scale All" className="deco-handle resize-handle" data-tip="Scale All" {...controls('both')} style={invScale}>
         <Sparkles size={13} />
       </button>

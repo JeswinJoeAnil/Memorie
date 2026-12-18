@@ -729,12 +729,6 @@ function numberedStickers(prefix, first, last) {
 
 export const stickerCategories = [
   {
-    id: 'caption-tags',
-    name: 'Caption Tags',
-    vibe: 'Quick text stamps',
-    items: ['good vibes', 'Y2K', '2004', 'no bad days', 'xoxo', 'iconic', 'lovely day', 'PM 04:23'],
-  },
-  {
     id: 'y2k-pop',
     name: 'Y2K Pop',
     vibe: 'Bright throwback PNGs',
@@ -761,32 +755,13 @@ export const stickerCategories = [
       ...numberedStickers('sticker4_', 1, 19),
     ],
   },
-  {
-    id: 'premium-web',
-    name: 'Premium Web PNGs',
-    vibe: 'Cute glossy stickers',
-    items: [
-      'premium_sparkles.png',
-      'premium_bow.png',
-      'premium_flower.png',
-      'premium_cherries.png',
-      'premium_camera_flash.png',
-      'premium_heart_decoration.png',
-      'premium_love_letter.png',
-      'premium_cd.png',
-      'premium_glowing_star.png',
-      'premium_hearts.png',
-      'premium_rainbow.png',
-      'premium_videocassette.png',
-    ],
-  },
 ];
 
 const definedStickers = new Set(stickerCategories.flatMap(category => category.items));
-const customStickers = stickerFiles.filter(name => !definedStickers.has(name));
+const customStickers = stickerFiles.filter(name => !name.startsWith('premium_') && !definedStickers.has(name));
 
 if (customStickers.length > 0) {
-  stickerCategories.push({
+  stickerCategories.unshift({
     id: 'custom',
     name: 'Custom',
     vibe: 'Added stickers',

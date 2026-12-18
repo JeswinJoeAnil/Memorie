@@ -1,0 +1,185 @@
+.caption-art {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: .16em .36em;
+  border-radius: .17em;
+  font-size: 30px;
+  line-height: 1.18;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.caption-art[data-design="Classic"] { font-size: 13px; padding: 8px 16px; border-radius: 99px; }
+.caption-art[data-design="Pop"] {
+  paint-order: stroke fill;
+  -webkit-text-stroke: .16em white;
+  text-shadow: 0 .12em .03em #502548, 0 .18em .24em #45153155;
+}
+.caption-art[data-design="Neon"] {
+  padding: .24em .55em .34em;
+  border-radius: .42em;
+  text-shadow: 0 0 .14em #ff44ad, 0 0 .36em #ff0992, 0 0 .64em #ff0992;
+}
+.caption-art[data-design="Arcade"] {
+  border-radius: 0;
+  text-shadow: .06em .06em #b71dc8;
+  box-shadow: .1em .1em #ff63de, -.08em -.08em #4bfbff;
+}
+.caption-art[data-design="Tape"] {
+  padding-inline: .6em;
+  clip-path: polygon(0 0,100% 0,97% 25%,100% 44%,97% 65%,100% 100%,0 100%,3% 72%,0 56%,3% 32%);
+}
+.caption-art[data-design="Echo"] {
+  paint-order: stroke fill;
+  -webkit-text-stroke: .08em #46203e;
+  text-shadow: .06em .08em #ec3760,.12em .16em #46203e;
+}
+.caption-art[data-design="Stamp"] {
+  border: .12em double currentColor;
+  letter-spacing: .06em;
+  line-height: 1.05;
+}
+.caption-controls { display: grid; gap: 12px; min-width: 0; container-type: inline-size; }
+.caption-entry { display: grid; grid-template-columns: minmax(0,1fr) 48px; gap: 10px; }
+.caption-entry input { min-width: 0; font-size: 16px; font-weight: 500; }
+.caption-sample {
+  display: grid;
+  place-items: center;
+  min-height: 100px;
+  padding: 12px;
+  border-radius: 14px;
+
+}
+.caption-controls fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  padding: 3px;
+}
+.caption-controls legend { font-weight: 900; margin-bottom: 6px; }
+.caption-controls button {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  background: #ffffffa6;
+  border-radius: 12px;
+  padding: 6px;
+  font-size: 17px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  transition: transform .18s ease, background .18s, box-shadow .18s;
+}
+.caption-controls button .caption-art { font-size: 19px; }
+.caption-controls button:not([data-look])[aria-pressed=true] {
+  background: #fff3f8;
+  box-shadow: 0 0 0 2px var(--hot);
+}
+.caption-controls button:active { transform: scale(.96); }
+@media (hover:hover) {
+  .caption-controls button:hover { transform: translateY(-2px); }
+}
+@container (max-width: 380px) {
+  .caption-controls button { font-size: 14px; padding: 4px; }
+  .caption-controls button .caption-art { font-size: 16px; }
+}
+@container (max-width: 290px) {
+  .caption-controls fieldset { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
+/* Fine borders and lettering scale with the caption in the picker and print. */
+.caption-art[data-design="Noir"] {
+  padding: .38em .66em .32em .8em;
+  border: 1px solid currentColor;
+  border-radius: .06em;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 .11em #1c141628, inset 0 0 0 .15em #e3bc776e, 0 .08em .2em #12090826;
+  text-shadow: 0 .035em .08em #160d09aa;
+}
+.caption-art[data-design="Muse"] {
+  font-size: 38px;
+  padding: .1em .42em .22em;
+  text-shadow: 0 1px 2px #2a1125, 0 .05em .22em #1c0b20ad;
+}
+.caption-art[data-design="Muse"]::after {
+  content: "✦";
+  vertical-align: super;
+  font: normal .38em Georgia, serif;
+  margin-left: .32em;
+}
+.caption-art[data-design="Pearl"] {
+  border-radius: 50% / 65%;
+  padding: .32em .84em .42em;
+  border: .04em solid #b69a71;
+  box-shadow: inset 0 0 0 .09em #ffffff70, inset 0 -.18em .32em #af89562b, 0 .08em .22em #28190730;
+}
+.caption-art[data-design="Velvet"] {
+  padding: .14em .72em .23em;
+  border-radius: 0;
+  border-block: .09em double currentColor;
+  font-size: 34px;
+  letter-spacing: .025em;
+}
+.caption-art[data-design="Vogue"] {
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+  text-shadow: 0 .035em .06em #1c1721c9, 0 .1em .38em #17101e99;
+}
+.caption-art[data-design="Jade"] {
+  border-radius: 0;
+  padding: .34em .85em .26em .95em;
+  letter-spacing: .1em;
+  clip-path: polygon(.38em 0,calc(100% - .38em) 0,100% .38em,100% calc(100% - .38em),calc(100% - .38em) 100%,.38em 100%,0 calc(100% - .38em),0 .38em);
+  border-inline: .16em double currentColor;
+  box-shadow: inset 0 0 0 1px #d9c797;
+}
+.caption-art[data-backed=true]:is([data-design="Noir"], [data-design="Jade"], [data-design="Velvet"]) {
+  background-image: linear-gradient(115deg,#ffffff0d,transparent 25%,#ffffff14 48%,transparent 73%,#00000025);
+}
+.caption-controls .caption-sample {
+  min-height: 100px;
+  background: radial-gradient(ellipse at 12% -25%, #895263, transparent 67%),
+              linear-gradient(125deg, #392332, #271b27 54%, #433345);
+  box-shadow: inset 0 1px 0 #ffffff36, inset 0 -1px 0 #10061030;
+}
+.caption-controls legend {
+  text-transform: none;
+  font-size: 14px;
+  letter-spacing: -.02em;
+}
+.caption-controls .caption-collection button {
+  position: relative;
+  min-height: 64px;
+  border: 1px solid #4d241812;
+  box-shadow: inset 0 1px 0 #ffffff80;
+}
+.caption-collection button[data-look="Noir"] { background: linear-gradient(145deg,#362c2b,#19181c); }
+.caption-collection button[data-look="Muse"] { background: linear-gradient(135deg,#aa7882,#5b334d); }
+.caption-collection button[data-look="Pearl"] { background: linear-gradient(120deg,#e7d6c3,#fffaf2); }
+.caption-collection button[data-look="Velvet"] { background: linear-gradient(130deg,#4a0c1d,#932e4c); }
+.caption-collection button[data-look="Vogue"] { background: linear-gradient(135deg,#73727d,#26232b); }
+.caption-collection button[data-look="Jade"] { background: linear-gradient(130deg,#0a2928,#28685b); }
+.caption-collection button[data-look] .caption-art { font-size: clamp(13px,4.1cqw,20px); }
+.caption-collection button[data-look="Muse"] .caption-art { font-size: clamp(20px,6cqw,29px); }
+.caption-collection button[data-look="Velvet"] .caption-art { font-size: clamp(16px,5cqw,24px); }
+.caption-collection button[data-look][aria-pressed=true] {
+  box-shadow: 0 0 0 1.5px #fff9f2, 0 0 0 3px #b32968;
+}
+.caption-collection button[aria-pressed=true]::after {
+  content: "✓";
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  background: #ad215e;
+  border: 1px solid #fff9f2;
+  color: white;
+  width: 18px;
+  border-radius: 50%;
+  font: 700 11px/16px system-ui;
+}
+@media (hover: hover) {
+  .caption-controls .caption-collection button:hover { filter: brightness(1.07); }
+}

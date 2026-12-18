@@ -69,7 +69,7 @@ async function artwork(element, width, height, scale, layer, signal) {
       if (background) return Boolean(node.matches?.('.result-meta') || node.nodeType === 3);
       if (layer !== 'sharedTrim' && node.matches?.('.photo-slots')) return false;
       if (layer === 'vignette') return false;
-      return !node.matches?.('.deco-handle, .deco-corner, .custom-template-slot, .custom-template-overlay, .result-meta, [data-photo-index], [data-clip-size]');
+      return !node.matches?.('.selection-frame, .deco-handle, .deco-corner, .custom-template-slot, .custom-template-overlay, .result-meta, [data-photo-index], [data-clip-size]');
     },
     onCloneEachNode(node) {
       if (node.classList?.contains('photo-slot')) {
