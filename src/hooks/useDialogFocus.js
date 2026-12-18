@@ -15,6 +15,7 @@ export function useDialogFocus(open, onClose) {
     )).filter(el => el.getClientRects().length);
     (controls()[0] || dialog).focus();
     const keydown = event => {
+      if (event.defaultPrevented) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         close.current();

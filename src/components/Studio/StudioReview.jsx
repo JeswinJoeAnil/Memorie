@@ -3,7 +3,7 @@ import { Link2, Download, Check } from 'lucide-react';
 import { studioInviteLink } from '../../utils/roomCode.js';
 import { PROTOCOL_TYPES as T } from '../../studio/room/roomProtocol.js';
 
-export function InviteButton({ code }) {
+export function InviteButton({ code, compact = false }) {
   const [status, setStatus] = useState('');
   const link = studioInviteLink(code);
   const copy = async () => {
@@ -14,10 +14,13 @@ export function InviteButton({ code }) {
       setStatus('select');
     }
   };
+  const label = status === 'copied'
+    ? (compact ? 'Copied' : 'Link copied')
+    : (compact ? 'Invite' : 'Invite by link');
   return <span className="studio-invite">
-    <button type="button" className="studio-copy-btn" onClick={copy}>
-      {status === 'copied' ? <Check size={15}/> : <Link2 size={15}/>}
-      {status === 'copied' ? 'Link copied' : 'Invite by link'}
+    <button type="button" className="studio-copy-btn" onClick={copy} aria-label={status === 'copied' ? 'Invitation link copied' : 'Invite by link'}>
+      {status === 'copied' ? <Check size={compact ? 13 : 15}/> : <Link2 size={compact ? 13 : 15}/>}
+      <span>{label}</span>
     </button>
     {status === 'select' && <input aria-label="Room invitation link" readOnly value={link} onFocus={e => e.target.select()} autoFocus />}
   </span>;
