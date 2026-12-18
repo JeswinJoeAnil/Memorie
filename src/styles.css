@@ -1160,7 +1160,8 @@ main {
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding: 4px 0 10px;
+  /* Top padding clears the hover lift so cards never crowd the card edge. */
+  padding: 10px 0 10px;
 }
 
 .template-card {
@@ -1222,7 +1223,7 @@ main {
   background:
     linear-gradient(135deg, rgba(239, 220, 174, .88), rgba(255, 250, 241, .95)),
     repeating-linear-gradient(45deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 11px);
-  transform: rotate(-3deg);
+  /* No rotation: the tilted card overlapped its label and neighbouring cards. */
 }
 
 
@@ -3256,8 +3257,18 @@ main {
     margin-bottom: 0;
   }
 
+  /* Was display: contents, which discarded the grid gap/padding — the booth
+     and editor cards (and hero -> booth) rendered flush against each other
+     and looked overlapped. A real one-column grid keeps the separation. */
   .studio-grid {
-    display: contents;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-top: 16px;
+  }
+
+  .studio-grid > * {
+    min-width: 0;
   }
 
   .capture-card {
@@ -3277,7 +3288,8 @@ main {
   .template-section {
     order: 5;
     padding: 0;
-    margin: 0;
+    /* Keep separation from the card above on mobile (was margin: 0, flush). */
+    margin-top: 16px;
   }
 
   .site-footer {
@@ -4227,7 +4239,9 @@ main {
 
 .template-section-compact {
   padding-top: 0;
-  margin-top: 0;
+  /* Keep clear separation from the booth section above — with margin-top: 0
+     this card sat flush against the booth/editor cards and read as overlap. */
+  margin-top: 20px;
 }
 
 .template-section-compact .template-rail {

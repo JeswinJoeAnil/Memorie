@@ -97,7 +97,7 @@ function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compac
             onClick={() => setFrame(item)}
             aria-pressed={frame.id === item.id}
             aria-label={`Use ${item.name} template`}
-            whileHover={{ y: -8, rotate: index % 2 ? 1.4 : -1.4 }}
+            whileHover={{ y: -4 }}
             whileTap={{ scale: 0.98 }}
           >
             {near ? <MiniTemplate frame={item} photos={photos} filter={filter} accent={accent} /> : <div className="mini-template" />}
@@ -116,7 +116,7 @@ function TemplateRailComponent({ frame, setFrame, photos, filter, accent, compac
                 onClick={() => setFrame(template)}
                 aria-pressed={frame.id === template.id}
                 aria-label={`Use ${template.name} custom template`}
-                whileHover={{ y: -8, rotate: index % 2 ? 1.4 : -1.4 }}
+                whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.98 }}
               >
                 {near ? <CustomMiniTemplate template={template} photos={photos} filter={filter} accent={accent} /> : <div className="mini-template mini-template-custom" />}
